@@ -106,12 +106,13 @@ flowchart LR
     end
 ```
 
-### Architecture Decision Records (ADRs)
-See **[`docs/ADR.md`](docs/ADR.md)** for full Context -> Decision -> Trade-off rationale:
-- **ADR-001:** Persona-Aware Dual Aesthetic (Tactical Dark SCADA Command Center vs. Daylight Shop-Floor Mobile UI)
-- **ADR-002:** Zero-Login QR-Bound Intake over Authenticated Operator Portals
-- **ADR-003:** Deterministic Customer-Configurable Severity Engine over Black-Box ML Classification
-- **ADR-004:** Hybrid Local SQLite + Turso LibSQL Serverless Adapter & Serverless-Safe Photo Upload Fallback
+### Design System & Architecture Decision Records
+- **Design System (`DESIGN.md`):** See **[`DESIGN.md`](./DESIGN.md)** for the machine-readable token specification (`pbakaus/impeccable`) and 5-Line Creative Direction / 9 Ordered Passes (`heydamir/unslop`) governing QA-102's metrological dark ledger aesthetic (`#0B0D11` / `#11141B` / `#1F2430`, Signal Ochre `#E5A00D`, Fault Vermilion `#E5484D`) and machined-paper daylight shop-floor mode.
+- **Architecture Decision Records (`docs/ADR.md`):** See **[`docs/ADR.md`](docs/ADR.md)** for full Context -> Decision -> Trade-off rationale:
+  - **ADR-001:** Persona-Aware Dual Aesthetic (Austere Metrological Dark Command Center vs. Daylight Shop-Floor Mobile UI)
+  - **ADR-002:** Zero-Login QR-Bound Intake over Authenticated Operator Portals
+  - **ADR-003:** Deterministic Customer-Configurable Severity Engine over Black-Box ML Classification
+  - **ADR-004:** Hybrid Local SQLite + Turso LibSQL Serverless Adapter & Serverless-Safe Photo Upload Fallback
 
 ---
 

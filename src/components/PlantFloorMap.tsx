@@ -2,18 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  Cpu,
-  Flame,
-  Gauge,
-  QrCode,
-  X,
-  AlertOctagon,
-  AlertTriangle,
-  CheckCircle2,
-  MapPin,
-  Filter,
-} from "lucide-react";
+import { QrCode, X } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 
 export interface FloorCellMetric {
@@ -47,25 +36,19 @@ const PLANT_BAYS = [
     id: "BAY_MACHINING",
     zoneCode: "BAY 01",
     title: "Machining Bay",
-    subtitle: "5-Axis CNC & Turning Cells",
     codes: ["WC-01", "WC-04"],
-    icon: Cpu,
   },
   {
     id: "BAY_FORMING_WELD",
     zoneCode: "BAY 02",
     title: "Forming & Weld Bay",
-    subtitle: "Robotic TIG & High-Tonnage Press",
     codes: ["WC-02", "WC-03"],
-    icon: Flame,
   },
   {
     id: "BAY_FINAL_TEST",
     zoneCode: "BAY 03",
     title: "Final Test & Finish Bay",
-    subtitle: "Hydrostatic Test & Coatings",
     codes: ["WC-05", "WC-06"],
-    icon: Gauge,
   },
 ] as const;
 
@@ -85,50 +68,23 @@ export function PlantFloorMap({
 
   const selectedCell = floorCells.find((c) => c.workCenterId === selectedWorkCenterId);
 
-  function renderCellCard(cell: FloorCellMetric) {
+  function renderCellRow(cell: FloorCellMetric) {
     const isSelected = selectedWorkCenterId === cell.workCenterId;
     const isDimmed = selectedWorkCenterId !== "ALL" && !isSelected;
 
-    const statusConfig =
+    const railClass =
       cell.healthStatus === "LINE_STOP"
-        ? {
-            label:
-              cell.activeLineStops > 0
-                ? `LINE STOP (${cell.activeLineStops})`
-                : "LINE STOP",
-            dotClass: "bg-red-500 pulse-dot-crimson",
-            borderClass: "border-red-500/55 hover:border-red-400",
-            badgeClass:
-              "border-red-500/40 bg-red-500/15 text-red-400",
-            topAccent: "bg-gradient-to-r from-red-500 via-rose-500 to-transparent",
-            Icon: AlertOctagon,
-          }
+        ? "border-l-2 border-l-[#E5484D]"
         : cell.healthStatus === "ELEVATED"
-          ? {
-              label: "ELEVATED",
-              dotClass: "bg-amber-400 pulse-dot-amber",
-              borderClass: "border-amber-500/45 hover:border-amber-400",
-              badgeClass:
-                "border-amber-500/35 bg-amber-500/15 text-amber-400",
-              topAccent: "bg-gradient-to-r from-amber-400 via-orange-400 to-transparent",
-              Icon: AlertTriangle,
-            }
-          : {
-              label: "NOMINAL",
-              dotClass: "bg-emerald-400 pulse-dot-emerald",
-              borderClass: "border-emerald-500/30 hover:border-emerald-400/70",
-              badgeClass:
-                "border-emerald-500/35 bg-emerald-500/15 text-emerald-400",
-              topAccent: "bg-gradient-to-r from-emerald-400/80 via-teal-400/50 to-transparent",
-              Icon: CheckCircle2,
-            };
+          ? "border-l-2 border-l-[#E5A00D]"
+          : "border-l-2 border-l-transparent";
 
-    const fpyColor =
-      cell.firstPassYieldPct >= 97
-        ? "text-emerald-400"
-        : cell.firstPassYieldPct >= 93
-          ? "text-amber-400"
-          : "text-rose-400";
+    const fpyClass =
+      cell.firstPassYieldPct < 93
+        ? "text-[#E5484D]"
+        : cell.firstPassYieldPct < 97
+          ? "text-[#E5A00D]"
+          : "text-[var(--text-primary)]";
 
     const handleToggle = () => {
       onSelectWorkCenter(isSelected ? "ALL" : cell.workCenterId);
@@ -147,68 +103,77 @@ export function PlantFloorMap({
           }
         }}
         aria-pressed={isSelected}
-        className={`group relative overflow-hidden rounded-xl border bg-[var(--bg-surface)] p-3.5 transition-all cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+        className={`relative px-4 py-3.5 transition-colors duration-150 cursor-pointer select-none focus:outline-none focus-visible:bg-[var(--bg-surface-elevated)] ${railClass} ${
           isSelected
-            ? "border-cyan-400 ring-2 ring-cyan-400/75 shadow-lg shadow-cyan-950/35"
-            : statusConfig.borderClass
-        } ${isDimmed ? "opacity-60 hover:opacity-100" : "opacity-100"}`}
+            ? "bg-[#E5A00D]/[0.06]"
+            : "hover:bg-[var(--bg-surface-elevated)]"
+        } ${isDimmed ? "opacity-55 hover:opacity-100" : "opacity-100"}`}
       >
-        {/* Top SCADA telemetry indicator strip */}
-        <div className={`absolute inset-x-0 top-0 h-[2px] ${statusConfig.topAccent}`} />
-
-        {/* Cell Header */}
+        {/* Cell Header Row */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusConfig.dotClass}`} />
-              <span className="font-mono-num text-sm font-bold tracking-tight text-[var(--text-primary)]">
+              {cell.healthStatus === "LINE_STOP" ? (
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5484D] pulse-dot-stop" />
+              ) : cell.healthStatus === "ELEVATED" ? (
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5A00D]" />
+              ) : (
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#30A46C]" />
+              )}
+              <span className="font-mono-num text-xs font-semibold tracking-tight text-[var(--text-primary)]">
                 {cell.code}
               </span>
               {isSelected && (
-                <span className="inline-flex items-center gap-1 rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                  <Filter className="h-2.5 w-2.5" />
+                <span className="rounded-[3px] border border-[#E5A00D]/45 bg-[#E5A00D]/10 px-1.5 py-0.5 font-mono-num text-[9px] uppercase tracking-wider text-[#E5A00D] leading-none">
                   Filtered
                 </span>
               )}
             </div>
-            <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-secondary)]">
+            <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
               {cell.name}
             </p>
           </div>
 
-          <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-wide ${statusConfig.badgeClass}`}
-          >
-            <statusConfig.Icon className="h-3 w-3" />
-            {statusConfig.label}
-          </span>
+          {cell.healthStatus === "LINE_STOP" ? (
+            <span className="shrink-0 rounded-[3px] border border-[#E5484D]/45 bg-[#E5484D]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wider text-[#F87171] leading-none">
+              LINE STOP{cell.activeLineStops > 1 ? ` (${cell.activeLineStops})` : ""}
+            </span>
+          ) : cell.healthStatus === "ELEVATED" ? (
+            <span className="shrink-0 rounded-[3px] border border-[#E5A00D]/45 bg-[#E5A00D]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wider text-[#E5A00D] leading-none">
+              ELEVATED
+            </span>
+          ) : (
+            <span className="shrink-0 font-mono-num text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              NOMINAL
+            </span>
+          )}
         </div>
 
-        {/* Cell Telemetry Grid */}
-        <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-recessed)] p-2">
+        {/* Flat Aligned Monospace Telemetry Columns — Zero Nested Boxes */}
+        <div className="mt-3 grid grid-cols-3 gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              FPY %
+            <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              FPY
             </p>
-            <p className={`mt-0.5 font-mono-num text-sm font-bold ${fpyColor}`}>
+            <p className={`mt-0.5 font-mono-num text-sm font-medium ${fpyClass}`}>
               {cell.firstPassYieldPct.toFixed(1)}%
             </p>
           </div>
-          <div className="border-x border-[var(--border-subtle)] px-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
               {periodDays}D CoQ
             </p>
-            <p className="mt-0.5 font-mono-num text-sm font-bold text-[var(--text-primary)]">
+            <p className="mt-0.5 font-mono-num text-sm font-medium text-[var(--text-primary)]">
               {formatCurrency(cell.totalCost, true)}
             </p>
           </div>
-          <div className="pl-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
               Pending
             </p>
             <p
-              className={`mt-0.5 font-mono-num text-sm font-bold ${
-                cell.pendingCount > 0 ? "text-amber-400" : "text-[var(--text-secondary)]"
+              className={`mt-0.5 font-mono-num text-sm font-medium ${
+                cell.pendingCount > 0 ? "text-[#E5A00D]" : "text-[var(--text-muted)]"
               }`}
             >
               {cell.pendingCount}
@@ -219,17 +184,15 @@ export function PlantFloorMap({
           </div>
         </div>
 
-        {/* Cell Footer */}
-        <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
-          <div className="truncate text-[var(--text-muted)]">
-            <span className="font-medium text-[var(--text-secondary)]">
-              {cell.shiftLeadName}
-            </span>
-            <span className="mx-1.5 opacity-50">•</span>
+        {/* Quiet Metadata & QR Action */}
+        <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+          <div className="truncate">
+            <span>{cell.shiftLeadName}</span>
+            <span className="mx-1.5 opacity-50">·</span>
             <span className="font-mono-num">{cell.defectCount} NCRs</span>
             {cell.criticalCount > 0 && (
-              <span className="ml-1 font-mono-num font-semibold text-rose-400">
-                ({cell.criticalCount} Crit)
+              <span className="ml-1.5 font-mono-num text-[#E5484D]">
+                {cell.criticalCount} crit
               </span>
             )}
           </div>
@@ -237,9 +200,9 @@ export function PlantFloorMap({
           <Link
             href={`/inspect/${cell.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2 py-1 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:border-amber-400/60 hover:bg-amber-400/10 hover:text-amber-400"
+            className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
-            <QrCode className="h-3 w-3" />
+            <QrCode className="h-3 w-3 opacity-75" />
             QR Form
           </Link>
         </div>
@@ -248,113 +211,81 @@ export function PlantFloorMap({
   }
 
   return (
-    <section className="tactical-panel rounded-xl overflow-hidden">
-      {/* Spatial Map Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-            <MapPin className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold tracking-tight text-[var(--text-primary)] sm:text-base">
-                Plant 04 — Live Spatial Floor Map
-              </h2>
-              <span className="hidden sm:inline-block rounded border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[var(--text-muted)]">
-                6 CELLS • 3 BAYS
-              </span>
-            </div>
-            <p className="text-xs text-[var(--text-muted)]">
-              Real-time cell health &amp; first-pass yield telemetry. Click any work center to filter the dashboard.
-            </p>
-          </div>
+    <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+      {/* Unified Floor Map Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h2 className="text-sm font-medium text-[var(--text-primary)]">
+            Plant 04 Floor Map
+          </h2>
+          <span className="font-mono-num text-xs text-[var(--text-muted)]">
+            6 cells · 3 bays — select a cell to filter ledger
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Status Legend Pills */}
-          <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-1 text-[11px] font-mono-num">
-            <span className="inline-flex items-center gap-1.5 text-rose-400 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-red-500" />
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-2.5 font-mono-num text-[11px]">
+            <span className={lineStopTotal > 0 ? "text-[#E5484D]" : "text-[var(--text-muted)]"}>
               {lineStopTotal} Stop
             </span>
-            <span className="text-[var(--border-strong)]">|</span>
-            <span className="inline-flex items-center gap-1.5 text-amber-400 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span className="text-[var(--border-strong)]">/</span>
+            <span className={elevatedTotal > 0 ? "text-[#E5A00D]" : "text-[var(--text-muted)]"}>
               {elevatedTotal} Elev
             </span>
-            <span className="text-[var(--border-strong)]">|</span>
-            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              {nominalTotal} Nom
-            </span>
+            <span className="text-[var(--border-strong)]">/</span>
+            <span className="text-[var(--text-muted)]">{nominalTotal} Nom</span>
           </div>
 
           {selectedCell && (
             <button
               type="button"
               onClick={() => onSelectWorkCenter("ALL")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/45 bg-cyan-500/15 px-2.5 py-1 text-xs font-semibold text-cyan-300 transition-colors hover:bg-cyan-500/25 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded border border-[#E5A00D]/55 bg-[#E5A00D]/10 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#E5A00D] transition-colors duration-150 hover:bg-[#E5A00D]/20 cursor-pointer"
             >
-              <span>Filter: {selectedCell.code}</span>
-              <X className="h-3.5 w-3.5" />
-              Clear Filter
+              <span>{selectedCell.code}</span>
+              <X className="h-3 w-3" />
+              Clear
             </button>
           )}
         </div>
       </div>
 
-      {/* 3 Manufacturing Bays */}
-      <div className="p-4 sm:p-5">
-        <div className="grid gap-4 lg:grid-cols-3">
-          {PLANT_BAYS.map((bay) => {
-            const BayIcon = bay.icon;
-            const bayCells = bay.codes
-              .map((code) => cellByCode.get(code))
-              .filter((c): c is FloorCellMetric => Boolean(c));
+      {/* 3 Hairline-Divided Manufacturing Bays */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
+        {PLANT_BAYS.map((bay) => {
+          const bayCells = bay.codes
+            .map((code) => cellByCode.get(code))
+            .filter((c): c is FloorCellMetric => Boolean(c));
 
-            const bayHasLineStop = bayCells.some((c) => c.healthStatus === "LINE_STOP");
-
-            return (
-              <div
-                key={bay.id}
-                className={`rounded-xl border border-dashed p-3.5 transition-colors ${
-                  bayHasLineStop
-                    ? "border-red-500/40 bg-red-950/10"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-recessed)]/55"
-                }`}
-              >
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <BayIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                    <span className="font-mono-num text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
-                      {bay.title}
-                    </span>
-                  </div>
-                  <span className="shrink-0 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    {bay.zoneCode}
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {bayCells.map((cell) => renderCellCard(cell))}
-                  {bayCells.length === 0 && (
-                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-center text-xs text-[var(--text-muted)]">
-                      No active cells telemetry in {bay.title}.
-                    </div>
-                  )}
-                </div>
+          return (
+            <div key={bay.id} className="flex flex-col">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-4 py-2">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  {bay.title}
+                </span>
+                <span className="font-mono-num text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  {bay.zoneCode}
+                </span>
               </div>
-            );
-          })}
-        </div>
 
-        {/* Graceful fallback if extra work centers exist beyond WC-01..WC-06 */}
-        {extraCells.length > 0 && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {extraCells.map((cell) => renderCellCard(cell))}
-          </div>
-        )}
+              <div className="divide-y divide-[var(--border-subtle)] flex-1">
+                {bayCells.map((cell) => renderCellRow(cell))}
+                {bayCells.length === 0 && (
+                  <div className="px-4 py-6 text-xs text-[var(--text-muted)]">
+                    No active cells in {bay.title}.
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
+
+      {extraCells.length > 0 && (
+        <div className="grid border-t border-[var(--border-subtle)] sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+          {extraCells.map((cell) => renderCellRow(cell))}
+        </div>
+      )}
     </section>
   );
 }

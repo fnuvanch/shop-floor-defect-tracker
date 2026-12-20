@@ -7,19 +7,13 @@ import {
   Camera,
   CheckCircle2,
   AlertOctagon,
-  AlertTriangle,
-  ShieldCheck,
   Upload,
   X,
   Search,
   Minus,
   Plus,
-  BellRing,
   ArrowRight,
   RotateCcw,
-  Wrench,
-  MessageSquareText,
-  Sun,
 } from "lucide-react";
 import { DEFECT_TYPES, SHIFTS, getCurrentShift, type ShiftId } from "@/lib/constants";
 import {
@@ -190,11 +184,11 @@ export function ShopFloorInspectionForm({
     setError(null);
 
     if (operatorName.trim().length < 2) {
-      setError("Please enter your Operator Name or Badge ID.");
+      setError("Enter your Operator Name or Badge ID.");
       return;
     }
     if (notes.trim().length < 3) {
-      setError("Please add a brief description of the observed defect.");
+      setError("Add a brief description of the observed defect.");
       return;
     }
 
@@ -243,38 +237,28 @@ export function ShopFloorInspectionForm({
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  // Post-submission confirmation screen with Severity Scorecard & Twilio SMS Alert confirmation
+  // Post-submission confirmation sheet
   if (receipt) {
     const isCritical = receipt.severityResult.severity === "CRITICAL";
     return (
-      <div className="space-y-4 text-slate-950">
+      <div className="space-y-4 text-[#111318]">
         <div
-          className={`rounded-2xl border-2 p-5 shadow-sm ${
-            isCritical
-              ? "border-red-600 bg-red-50"
-              : "border-emerald-600 bg-white"
+          className={`rounded-[6px] border bg-white divide-y divide-[#D8DCE3] ${
+            isCritical ? "border-[#E5484D]" : "border-[#D8DCE3]"
           }`}
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="p-4 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-xl ${
-                  isCritical
-                    ? "bg-red-600 text-white"
-                    : "bg-emerald-600 text-white"
-                }`}
-              >
-                {isCritical ? (
-                  <AlertOctagon className="h-6 w-6" />
-                ) : (
-                  <CheckCircle2 className="h-6 w-6" />
-                )}
-              </div>
+              {isCritical ? (
+                <AlertOctagon className="h-5 w-5 text-[#D9383D] shrink-0" />
+              ) : (
+                <CheckCircle2 className="h-5 w-5 text-[#238654] shrink-0" />
+              )}
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                  Defect Logged &amp; Scored
+                <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                  NCR Logged &amp; Scored
                 </p>
-                <h1 className="font-mono-num text-xl font-bold text-slate-950">
+                <h1 className="font-mono-num text-lg font-semibold text-[#111318]">
                   {receipt.defect.ticketNumber}
                 </h1>
               </div>
@@ -287,52 +271,60 @@ export function ShopFloorInspectionForm({
             />
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-white p-3.5 border-2 border-slate-300 text-xs">
-            <div>
-              <p className="font-semibold text-slate-500">Work Center</p>
-              <p className="font-bold text-slate-950">
-                {receipt.defect.workCenter.code} • {receipt.defect.workCenter.name}
+          <div className="grid grid-cols-2 divide-x divide-y divide-[#D8DCE3] text-xs">
+            <div className="p-3">
+              <p className="font-mono-num text-[10px] uppercase text-[#6B7280]">
+                Work Center
+              </p>
+              <p className="mt-0.5 font-medium text-[#111318]">
+                {receipt.defect.workCenter.code} · {receipt.defect.workCenter.name}
               </p>
             </div>
-            <div>
-              <p className="font-semibold text-slate-500">Part Number</p>
-              <p className="font-mono-num font-bold text-slate-950">
+            <div className="p-3">
+              <p className="font-mono-num text-[10px] uppercase text-[#6B7280]">
+                Part Number
+              </p>
+              <p className="mt-0.5 font-mono-num font-medium text-[#111318]">
                 {receipt.defect.part.partNumber} ({receipt.defect.quantityAffected} pcs)
               </p>
             </div>
-            <div>
-              <p className="font-semibold text-slate-500">Lot / Batch</p>
-              <p className="font-mono-num font-bold text-slate-950">
+            <div className="p-3">
+              <p className="font-mono-num text-[10px] uppercase text-[#6B7280]">
+                Lot / Batch
+              </p>
+              <p className="mt-0.5 font-mono-num font-medium text-[#111318]">
                 {receipt.defect.lotNumber}
               </p>
             </div>
-            <div>
-              <p className="font-semibold text-slate-500">MRB Status</p>
-              <p className="font-bold text-amber-800">Queued for Lead Disposition</p>
+            <div className="p-3">
+              <p className="font-mono-num text-[10px] uppercase text-[#6B7280]">
+                MRB Status
+              </p>
+              <p className="mt-0.5 font-medium text-[#111318]">Pending Disposition</p>
             </div>
           </div>
 
           {/* Severity Engine Factor Breakdown */}
-          <div className="mt-4 rounded-xl bg-white p-4 border-2 border-slate-300">
+          <div className="p-4">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Backend Severity Engine Scorecard
+              <h2 className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                Severity Engine Scorecard
               </h2>
-              <span className="font-mono-num text-sm font-bold text-slate-950">
+              <span className="font-mono-num text-xs font-semibold text-[#111318]">
                 {receipt.severityResult.score} / 100
               </span>
             </div>
-            <div className="space-y-1.5">
+            <div className="divide-y divide-[#E5E7EB]">
               {receipt.severityResult.factors.map((f, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between text-xs py-1.5 border-b border-slate-200 last:border-0"
+                  className="flex items-center justify-between text-xs py-1.5"
                 >
                   <div>
-                    <span className="font-bold text-slate-900">{f.label}</span>
-                    <span className="ml-1.5 text-slate-600">— {f.detail}</span>
+                    <span className="font-medium text-[#111318]">{f.label}</span>
+                    <span className="ml-1.5 text-[#6B7280]">— {f.detail}</span>
                   </div>
-                  <span className="font-mono-num font-bold text-slate-950">
+                  <span className="font-mono-num font-medium text-[#111318]">
                     +{f.points}
                   </span>
                 </div>
@@ -340,48 +332,43 @@ export function ShopFloorInspectionForm({
             </div>
           </div>
 
-          {/* Simulated Twilio SMS Alert Card */}
+          {/* Twilio SMS Confirmation */}
           {receipt.smsAlert && (
-            <div className="mt-4 rounded-xl border-2 border-red-400 bg-slate-950 p-4 text-white shadow-sm">
+            <div className="p-4 bg-[#F9FAFB] space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <BellRing className="h-4 w-4 text-red-400 animate-pulse" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-red-400">
-                    Twilio SMS Escalation Dispatched
-                  </span>
-                </div>
-                <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-emerald-300">
-                  {receipt.smsAlert.provider} • {receipt.smsAlert.status}
+                <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-[#D9383D]">
+                  Twilio SMS Escalation Dispatched
+                </span>
+                <span className="font-mono-num text-[10px] text-[#4B5563]">
+                  {receipt.smsAlert.provider} · {receipt.smsAlert.status}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-slate-300">
-                Shift Lead Paged:{" "}
-                <strong className="text-white">{receipt.smsAlert.recipientName}</strong>{" "}
-                <span className="font-mono-num text-slate-400">
-                  ({receipt.smsAlert.recipientPhone})
-                </span>
+              <p className="text-xs text-[#4B5563]">
+                Shift Lead:{" "}
+                <strong className="text-[#111318]">{receipt.smsAlert.recipientName}</strong>{" "}
+                <span className="font-mono-num">({receipt.smsAlert.recipientPhone})</span>
               </p>
-              <pre className="mt-2.5 whitespace-pre-wrap rounded-lg bg-slate-900 p-3 font-mono-num text-[11px] leading-relaxed text-slate-200 border border-slate-800">
+              <pre className="whitespace-pre-wrap rounded-[4px] border border-[#D8DCE3] bg-white p-3 font-mono-num text-[11px] leading-relaxed text-[#111318]">
                 {receipt.smsAlert.messageBody}
               </pre>
-              <p className="mt-2 font-mono-num text-[10px] text-slate-400">
-                Message SID: {receipt.smsAlert.messageSid}
+              <p className="font-mono-num text-[10px] text-[#6B7280]">
+                SID: {receipt.smsAlert.messageSid}
               </p>
             </div>
           )}
 
-          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+          <div className="p-4 flex flex-col gap-2.5 sm:flex-row">
             <button
               type="button"
               onClick={resetForm}
-              className="flex-1 min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3.5 text-sm font-bold text-white hover:bg-slate-800"
+              className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[6px] bg-[#111318] px-4 py-3 text-sm font-medium text-white hover:bg-[#1F2430] transition-colors duration-150"
             >
               <RotateCcw className="h-4 w-4" />
-              Log Another Defect ({workCenter.code})
+              Log Another ({workCenter.code})
             </button>
             <Link
               href={`/disposition?ticket=${receipt.defect.ticketNumber}`}
-              className="flex-1 min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-3.5 text-sm font-bold text-slate-950 hover:bg-slate-50"
+              className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[6px] border border-[#D8DCE3] bg-white px-4 py-3 text-sm font-medium text-[#111318] hover:border-[#111318] transition-colors duration-150"
             >
               Open in MRB Queue
               <ArrowRight className="h-4 w-4" />
@@ -393,26 +380,24 @@ export function ShopFloorInspectionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 pb-10 text-slate-950">
-      {/* Work Center QR Daylight Banner */}
-      <div className="overflow-hidden rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-400 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-950">
-              <Sun className="h-3.5 w-3.5 text-amber-700" />
-              HIGH-VISIBILITY DAYLIGHT MODE
+    <form onSubmit={handleSubmit} className="space-y-4 pb-10 text-[#111318]">
+      {/* Station Header Sheet — Clean, Zero Duplicate Stacked Pills */}
+      <div className="overflow-hidden rounded-[6px] border border-[#D8DCE3] bg-white p-4 space-y-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="shrink-0 rounded-[3px] bg-[#111318] px-2 py-0.5 font-mono-num text-xs font-medium text-white">
+              {workCenter.code}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Login-Free QR Station
-            </span>
+            <h1 className="text-base font-semibold text-[#111318] leading-snug truncate">
+              {workCenter.name}
+            </h1>
           </div>
 
           <select
             aria-label="Switch work center"
             value={workCenter.slug}
             onChange={(e) => router.push(`/inspect/${e.target.value}`)}
-            className="min-h-[40px] w-full max-w-full min-w-0 sm:w-auto truncate rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-950 focus:outline-none"
+            className="min-h-[44px] w-full max-w-full min-w-0 sm:w-auto truncate rounded-[6px] border border-[#D8DCE3] bg-[#F9FAFB] px-3 py-1.5 text-xs font-medium text-[#111318] focus:border-[#111318] focus:outline-none"
           >
             {allWorkCenters.map((wc) => (
               <option key={wc.id} value={wc.slug}>
@@ -422,59 +407,46 @@ export function ShopFloorInspectionForm({
           </select>
         </div>
 
-        <div className="mt-3.5 flex items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-md bg-slate-950 px-2.5 py-1 font-mono-num text-xs font-extrabold text-amber-400">
-                {workCenter.code}
-              </span>
-              <h1 className="text-xl font-extrabold text-slate-950 leading-tight">
-                {workCenter.name}
-              </h1>
-            </div>
-            <p className="mt-1.5 text-xs font-medium text-slate-700">
-              {workCenter.department} • Shift Lead:{" "}
-              <strong className="text-slate-950">{workCenter.shiftLeadName}</strong> (
-              <span className="font-mono-num font-semibold text-slate-900">
-                {workCenter.shiftLeadPhone}
-              </span>
-              )
-            </p>
-          </div>
-        </div>
+        <p className="text-xs text-[#4B5563]">
+          {workCenter.department} · Lead:{" "}
+          <span className="font-medium text-[#111318]">{workCenter.shiftLeadName}</span>{" "}
+          <span className="font-mono-num text-[#6B7280]">
+            ({workCenter.shiftLeadPhone})
+          </span>
+        </p>
       </div>
 
       {error && (
-        <div className="rounded-xl border-2 border-red-500 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
+        <div className="rounded-[6px] border border-[#E5484D] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#B91C1C]">
           {error}
         </div>
       )}
 
       {/* Step 1: Part Number Selection */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-xs space-y-3">
+      <section className="rounded-[6px] border border-[#D8DCE3] bg-white p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-slate-950">
-            1. Select Part Number
+          <h2 className="text-sm font-semibold text-[#111318]">
+            1. Part Number
           </h2>
           {selectedPart && (
-            <span className="font-mono-num text-xs font-bold text-slate-700">
-              Unit Cost: {formatCurrency(selectedPart.unitMaterialCost)}
+            <span className="font-mono-num text-xs text-[#4B5563]">
+              {formatCurrency(selectedPart.unitMaterialCost)}/ea
             </span>
           )}
         </div>
 
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
           <input
             type="text"
             value={partSearch}
             onChange={(e) => setPartSearch(e.target.value)}
-            placeholder="Search part number, name, or customer…"
-            className="min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-slate-50 py-2.5 pl-10 pr-3 text-sm font-medium text-slate-950 placeholder:text-slate-500 focus:border-slate-950 focus:bg-white focus:outline-none"
+            placeholder="Filter by part number, name, or customer…"
+            className="min-h-[48px] w-full rounded-[6px] border border-[#D8DCE3] bg-[#F9FAFB] py-2.5 pl-9 pr-3 text-sm text-[#111318] placeholder:text-[#6B7280] focus:border-[#111318] focus:bg-white focus:outline-none"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-h-60 overflow-y-auto pr-0.5">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 max-h-60 overflow-y-auto pr-0.5">
           {filteredParts.map((p) => {
             const active = p.id === selectedPart?.id;
             return (
@@ -482,41 +454,41 @@ export function ShopFloorInspectionForm({
                 key={p.id}
                 type="button"
                 onClick={() => setPartId(p.id)}
-                className={`min-h-[68px] rounded-xl border-2 p-3 text-left transition-all ${
+                className={`min-h-[64px] rounded-[6px] border p-3 text-left transition-colors duration-150 ${
                   active
-                    ? "border-slate-950 bg-slate-950 text-white shadow-xs"
-                    : "border-slate-300 bg-white text-slate-950 hover:border-slate-500"
+                    ? "border-[#111318] bg-[#111318] text-white"
+                    : "border-[#D8DCE3] bg-white text-[#111318] hover:border-[#9CA3AF]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-num text-xs font-extrabold">
+                  <span className="font-mono-num text-xs font-semibold">
                     {p.partNumber}
                   </span>
                   {p.criticalToSafety && (
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                      className={`rounded-[3px] px-1.5 py-0.5 font-mono-num text-[10px] font-semibold uppercase ${
                         active
-                          ? "bg-red-500 text-white"
-                          : "bg-red-100 text-red-800 border border-red-300"
+                          ? "bg-[#E5484D] text-white"
+                          : "border border-[#E5484D]/45 bg-[#FEF2F2] text-[#D9383D]"
                       }`}
                     >
-                      CTS Safety
+                      CTS
                     </span>
                   )}
                 </div>
                 <p
-                  className={`mt-1 text-xs font-bold truncate ${
-                    active ? "text-slate-100" : "text-slate-900"
+                  className={`mt-1 text-xs font-medium truncate ${
+                    active ? "text-[#F3F4F6]" : "text-[#111318]"
                   }`}
                 >
                   {p.name}
                 </p>
                 <p
-                  className={`text-[11px] font-medium truncate ${
-                    active ? "text-slate-300" : "text-slate-600"
+                  className={`text-[11px] truncate ${
+                    active ? "text-[#9CA3AF]" : "text-[#6B7280]"
                   }`}
                 >
-                  {p.customer} • {formatCurrency(p.unitMaterialCost)}/ea
+                  {p.customer} · {formatCurrency(p.unitMaterialCost)}/ea
                 </p>
               </button>
             );
@@ -524,13 +496,13 @@ export function ShopFloorInspectionForm({
         </div>
       </section>
 
-      {/* Step 2: Operator, Shift & Lot */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-xs space-y-3">
-        <h2 className="text-sm font-extrabold text-slate-950">
+      {/* Step 2: Shift & Batch Info */}
+      <section className="rounded-[6px] border border-[#D8DCE3] bg-white p-4 space-y-3">
+        <h2 className="text-sm font-semibold text-[#111318]">
           2. Shift &amp; Batch Info
         </h2>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 rounded-[6px] border border-[#D8DCE3] divide-x divide-[#D8DCE3] overflow-hidden">
           {SHIFTS.map((s) => (
             <button
               key={s.id}
@@ -539,16 +511,16 @@ export function ShopFloorInspectionForm({
                 setShift(s.id);
                 setLotNumber(generateDefaultLot(s.id));
               }}
-              className={`min-h-[54px] rounded-xl border-2 py-2.5 px-2 text-center transition-colors ${
+              className={`min-h-[52px] py-2.5 px-2 text-center transition-colors duration-150 ${
                 shift === s.id
-                  ? "border-slate-950 bg-slate-950 text-white"
-                  : "border-slate-300 bg-slate-50 text-slate-900 hover:border-slate-500"
+                  ? "bg-[#111318] text-white"
+                  : "bg-[#F9FAFB] text-[#111318] hover:bg-[#F3F4F6]"
               }`}
             >
-              <p className="text-xs font-extrabold">{s.shortLabel}</p>
+              <p className="text-xs font-semibold">{s.shortLabel}</p>
               <p
-                className={`text-[10px] font-medium ${
-                  shift === s.id ? "text-slate-300" : "text-slate-600"
+                className={`font-mono-num text-[10px] ${
+                  shift === s.id ? "text-[#9CA3AF]" : "text-[#6B7280]"
                 }`}
               >
                 {s.hours}
@@ -559,7 +531,7 @@ export function ShopFloorInspectionForm({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1">
+            <label className="block text-xs font-medium text-[#4B5563] mb-1">
               Operator Name / Badge ID *
             </label>
             <input
@@ -568,11 +540,11 @@ export function ShopFloorInspectionForm({
               value={operatorName}
               onChange={(e) => setOperatorName(e.target.value)}
               placeholder="e.g., J. Morales (OP-1042)"
-              className="min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              className="min-h-[48px] w-full rounded-[6px] border border-[#D8DCE3] bg-white px-3 py-2.5 text-sm text-[#111318] placeholder:text-[#9CA3AF] focus:border-[#111318] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1">
+            <label className="block text-xs font-medium text-[#4B5563] mb-1">
               Lot / Work Order # *
             </label>
             <input
@@ -580,19 +552,19 @@ export function ShopFloorInspectionForm({
               required
               value={lotNumber}
               onChange={(e) => setLotNumber(e.target.value)}
-              className="min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 font-mono-num text-sm font-bold text-slate-950 focus:border-slate-950 focus:outline-none"
+              className="min-h-[48px] w-full rounded-[6px] border border-[#D8DCE3] bg-white px-3 py-2.5 font-mono-num text-sm font-medium text-[#111318] focus:border-[#111318] focus:outline-none"
             />
           </div>
         </div>
       </section>
 
       {/* Step 3: Defect Mode, Quantity & Severity Flags */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-xs space-y-4">
-        <h2 className="text-sm font-extrabold text-slate-950">
+      <section className="rounded-[6px] border border-[#D8DCE3] bg-white p-4 space-y-4">
+        <h2 className="text-sm font-semibold text-[#111318]">
           3. Defect Classification &amp; Risk
         </h2>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           {DEFECT_TYPES.map((dt) => {
             const active = defectType === dt.id;
             return (
@@ -600,21 +572,19 @@ export function ShopFloorInspectionForm({
                 key={dt.id}
                 type="button"
                 onClick={() => setDefectType(dt.id)}
-                className={`min-h-[76px] rounded-xl border-2 p-3 text-left transition-all ${
+                className={`min-h-[72px] rounded-[6px] border p-3 text-left transition-colors duration-150 ${
                   active
-                    ? "border-amber-600 bg-amber-100 ring-1 ring-amber-500"
-                    : "border-slate-300 bg-white hover:border-slate-500"
+                    ? "border-[#E5A00D] bg-[#E5A00D]/12 ring-1 ring-[#E5A00D]"
+                    : "border-[#D8DCE3] bg-white hover:border-[#9CA3AF]"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-num text-[10px] font-bold text-slate-600">
-                    {dt.code}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs font-extrabold text-slate-950">
+                <span className="font-mono-num text-[10px] text-[#6B7280]">
+                  {dt.code}
+                </span>
+                <p className="mt-0.5 text-xs font-semibold text-[#111318]">
                   {dt.shortLabel}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-700 line-clamp-2">
+                <p className="mt-0.5 text-[11px] leading-snug text-[#4B5563] line-clamp-2">
                   {dt.description}
                 </p>
               </button>
@@ -625,17 +595,17 @@ export function ShopFloorInspectionForm({
         {/* Quantity Stepper + Measurement Deviation */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1">
+            <label className="block text-xs font-medium text-[#4B5563] mb-1">
               Quantity Affected (pcs)
             </label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setQuantityAffected((q) => Math.max(1, q - 1))}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-slate-300 bg-slate-100 text-slate-950 active:bg-slate-200"
+                className="flex h-12 w-12 items-center justify-center rounded-[6px] border border-[#D8DCE3] bg-[#F9FAFB] text-[#111318] active:bg-[#E5E7EB]"
                 aria-label="Decrease quantity"
               >
-                <Minus className="h-5 w-5" />
+                <Minus className="h-4 w-4" />
               </button>
               <input
                 type="number"
@@ -645,29 +615,29 @@ export function ShopFloorInspectionForm({
                 onChange={(e) =>
                   setQuantityAffected(Math.max(1, Number(e.target.value) || 1))
                 }
-                className="h-12 flex-1 rounded-xl border-2 border-slate-300 bg-white text-center font-mono-num text-lg font-extrabold text-slate-950 focus:border-slate-950 focus:outline-none"
+                className="h-12 flex-1 rounded-[6px] border border-[#D8DCE3] bg-white text-center font-mono-num text-base font-semibold text-[#111318] focus:border-[#111318] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setQuantityAffected((q) => q + 1)}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-slate-300 bg-slate-100 text-slate-950 active:bg-slate-200"
+                className="flex h-12 w-12 items-center justify-center rounded-[6px] border border-[#D8DCE3] bg-[#F9FAFB] text-[#111318] active:bg-[#E5E7EB]"
                 aria-label="Increase quantity"
               >
-                <Plus className="h-5 w-5" />
+                <Plus className="h-4 w-4" />
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1">
-              Gauge / Measurement Reading (optional)
+            <label className="block text-xs font-medium text-[#4B5563] mb-1">
+              Gauge Reading (optional)
             </label>
             <input
               type="text"
               value={measurementDeviation}
               onChange={(e) => setMeasurementDeviation(e.target.value)}
               placeholder="e.g., +0.18mm OOT or Ra 3.4 µm"
-              className="h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+              className="h-12 w-full rounded-[6px] border border-[#D8DCE3] bg-white px-3 text-sm text-[#111318] placeholder:text-[#9CA3AF] focus:border-[#111318] focus:outline-none"
             />
           </div>
         </div>
@@ -677,30 +647,21 @@ export function ShopFloorInspectionForm({
           <button
             type="button"
             onClick={() => setSafetyImpact((v) => !v)}
-            className={`min-h-[64px] flex items-center justify-between rounded-xl border-2 p-3.5 text-left transition-all ${
+            className={`min-h-[60px] flex items-center justify-between rounded-[6px] border px-3.5 py-3 text-left transition-colors duration-150 ${
               safetyImpact
-                ? "border-red-600 bg-red-50 text-red-950"
-                : "border-slate-300 bg-slate-50 text-slate-900"
+                ? "border-[#E5484D] bg-[#FEF2F2] text-[#991B1B]"
+                : "border-[#D8DCE3] bg-[#F9FAFB] text-[#111318]"
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              <AlertOctagon
-                className={`h-5 w-5 shrink-0 ${
-                  safetyImpact ? "text-red-600" : "text-slate-500"
-                }`}
-              />
-              <div>
-                <p className="text-xs font-extrabold">Safety / Containment Hazard</p>
-                <p className="text-[11px] font-medium opacity-85">
-                  Field failure or CTS risk
-                </p>
-              </div>
+            <div>
+              <p className="text-xs font-semibold">Safety / Containment Hazard</p>
+              <p className="text-[11px] text-[#4B5563]">Field failure or CTS risk</p>
             </div>
             <span
-              className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase ${
+              className={`rounded-[3px] px-2 py-0.5 font-mono-num text-[10px] font-semibold uppercase ${
                 safetyImpact
-                  ? "bg-red-600 text-white"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-[#E5484D] text-white"
+                  : "border border-[#D8DCE3] bg-white text-[#6B7280]"
               }`}
             >
               {safetyImpact ? "YES" : "NO"}
@@ -710,30 +671,21 @@ export function ShopFloorInspectionForm({
           <button
             type="button"
             onClick={() => setLineStopRequired((v) => !v)}
-            className={`min-h-[64px] flex items-center justify-between rounded-xl border-2 p-3.5 text-left transition-all ${
+            className={`min-h-[60px] flex items-center justify-between rounded-[6px] border px-3.5 py-3 text-left transition-colors duration-150 ${
               lineStopRequired
-                ? "border-amber-600 bg-amber-100 text-amber-950"
-                : "border-slate-300 bg-slate-50 text-slate-900"
+                ? "border-[#E5A00D] bg-[#E5A00D]/12 text-[#111318]"
+                : "border-[#D8DCE3] bg-[#F9FAFB] text-[#111318]"
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              <Wrench
-                className={`h-5 w-5 shrink-0 ${
-                  lineStopRequired ? "text-amber-700" : "text-slate-500"
-                }`}
-              />
-              <div>
-                <p className="text-xs font-extrabold">Line Stop Required</p>
-                <p className="text-[11px] font-medium opacity-85">
-                  Machine / cell halted
-                </p>
-              </div>
+            <div>
+              <p className="text-xs font-semibold">Line Stop Required</p>
+              <p className="text-[11px] text-[#4B5563]">Machine / cell halted</p>
             </div>
             <span
-              className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase ${
+              className={`rounded-[3px] px-2 py-0.5 font-mono-num text-[10px] font-semibold uppercase ${
                 lineStopRequired
-                  ? "bg-amber-600 text-white"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-[#111318] text-white"
+                  : "border border-[#D8DCE3] bg-white text-[#6B7280]"
               }`}
             >
               {lineStopRequired ? "YES" : "NO"}
@@ -742,9 +694,9 @@ export function ShopFloorInspectionForm({
         </div>
       </section>
 
-      {/* Step 4: Photo Upload & Operator Notes */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-xs space-y-3">
-        <h2 className="text-sm font-extrabold text-slate-950">
+      {/* Step 4: Photo Evidence & Notes */}
+      <section className="rounded-[6px] border border-[#D8DCE3] bg-white p-4 space-y-3">
+        <h2 className="text-sm font-semibold text-[#111318]">
           4. Photo Evidence &amp; Notes
         </h2>
 
@@ -759,7 +711,7 @@ export function ShopFloorInspectionForm({
           />
 
           {photoUrl ? (
-            <div className="relative overflow-hidden rounded-xl border-2 border-slate-300 bg-slate-900">
+            <div className="relative overflow-hidden rounded-[6px] border border-[#D8DCE3] bg-[#0B0D11]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photoUrl}
@@ -772,7 +724,7 @@ export function ShopFloorInspectionForm({
                   setPhotoUrl(null);
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
-                className="absolute right-2 top-2 rounded-full bg-slate-950/90 p-2 text-white hover:bg-red-600"
+                className="absolute right-2 top-2 rounded bg-[#111318]/90 p-1.5 text-white hover:bg-[#E5484D]"
                 aria-label="Remove photo"
               >
                 <X className="h-4 w-4" />
@@ -783,26 +735,26 @@ export function ShopFloorInspectionForm({
               type="button"
               disabled={uploadingPhoto}
               onClick={() => fileInputRef.current?.click()}
-              className="flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-400 bg-slate-50 px-4 py-6 text-slate-800 hover:border-slate-900 hover:bg-slate-100 transition-colors"
+              className="flex min-h-[100px] w-full flex-col items-center justify-center gap-1.5 rounded-[6px] border border-dashed border-[#9CA3AF] bg-[#F9FAFB] px-4 py-5 text-[#111318] hover:border-[#111318] hover:bg-[#F3F4F6] transition-colors duration-150"
             >
-              <div className="flex items-center gap-2 text-slate-950">
-                <Camera className="h-6 w-6" />
-                <Upload className="h-4 w-4 text-slate-600" />
+              <div className="flex items-center gap-2 text-[#111318]">
+                <Camera className="h-5 w-5" />
+                <Upload className="h-4 w-4 text-[#6B7280]" />
               </div>
-              <p className="text-xs font-extrabold">
+              <p className="text-xs font-semibold">
                 {uploadingPhoto
-                  ? "Uploading inspection photo…"
-                  : "Tap to Take Photo or Upload Defect Image"}
+                  ? "Uploading photo…"
+                  : "Tap to Capture or Upload Defect Photo"}
               </p>
-              <p className="text-[11px] font-medium text-slate-600">
-                JPG, PNG, or WebP up to 5 MB
+              <p className="font-mono-num text-[11px] text-[#6B7280]">
+                JPG, PNG, or WebP · Max 5 MB
               </p>
             </button>
           )}
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-800 mb-1">
+          <label className="block text-xs font-medium text-[#4B5563] mb-1">
             Operator Observation Notes *
           </label>
           <textarea
@@ -810,38 +762,27 @@ export function ShopFloorInspectionForm({
             required
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Describe defect location, gauge reading, suspected tool wear, or containment action taken…"
-            className="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-slate-950 focus:outline-none"
+            placeholder="Describe defect location, gauge reading, suspected tool wear, or containment taken…"
+            className="w-full rounded-[6px] border border-[#D8DCE3] bg-white px-3 py-2.5 text-sm text-[#111318] placeholder:text-[#9CA3AF] focus:border-[#111318] focus:outline-none"
           />
         </div>
       </section>
 
-      {/* Live Projected Severity Preview + Submit CTA */}
+      {/* Live Projected Severity Preview */}
       {liveSeverity && (
         <div
-          className={`rounded-2xl border-2 p-4 ${
+          className={`rounded-[6px] border px-4 py-3.5 ${
             liveSeverity.severity === "CRITICAL"
-              ? "border-red-500 bg-red-50"
+              ? "border-[#E5484D] bg-[#FEF2F2]"
               : liveSeverity.severity === "MAJOR"
-                ? "border-amber-500 bg-amber-50"
-                : "border-sky-400 bg-sky-50"
+                ? "border-[#E5A00D] bg-[#FFFBEB]"
+                : "border-[#D8DCE3] bg-white"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <AlertTriangle
-                className={`h-4 w-4 ${
-                  liveSeverity.severity === "CRITICAL"
-                    ? "text-red-700"
-                    : liveSeverity.severity === "MAJOR"
-                      ? "text-amber-700"
-                      : "text-sky-700"
-                }`}
-              />
-              <span className="text-xs font-extrabold text-slate-950">
-                Projected Severity Assessment
-              </span>
-            </div>
+            <span className="text-xs font-semibold text-[#111318]">
+              Projected Severity Assessment
+            </span>
             <SeverityBadge
               severity={liveSeverity.severity}
               score={liveSeverity.score}
@@ -850,9 +791,8 @@ export function ShopFloorInspectionForm({
             />
           </div>
           {liveSeverity.requiresSmsEscalation && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-red-800">
-              <MessageSquareText className="h-3.5 w-3.5 shrink-0" />
-              Submitting will immediately dispatch a Twilio SMS alert to{" "}
+            <p className="mt-1.5 text-xs font-medium text-[#B91C1C]">
+              Submitting dispatches an immediate Twilio SMS escalation to{" "}
               {workCenter.shiftLeadName} ({workCenter.shiftLeadPhone}).
             </p>
           )}
@@ -862,14 +802,14 @@ export function ShopFloorInspectionForm({
       <button
         type="submit"
         disabled={submitting || uploadingPhoto}
-        className={`min-h-[58px] w-full rounded-2xl px-5 py-4 text-base font-extrabold text-white shadow-md transition-all disabled:opacity-50 ${
+        className={`min-h-[54px] w-full rounded-[6px] px-5 py-3.5 text-sm font-semibold text-white transition-colors duration-150 disabled:opacity-50 ${
           liveSeverity?.severity === "CRITICAL"
-            ? "bg-red-600 hover:bg-red-700"
-            : "bg-slate-950 hover:bg-slate-800"
+            ? "bg-[#D9383D] hover:bg-[#B91C1C]"
+            : "bg-[#111318] hover:bg-[#1F2430]"
         }`}
       >
         {submitting
-          ? "Scoring Defect & Saving…"
+          ? "Scoring & Saving…"
           : liveSeverity?.severity === "CRITICAL"
             ? "Submit Critical Defect & Page Shift Lead"
             : "Submit Shop Floor Inspection"}

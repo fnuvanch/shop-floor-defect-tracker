@@ -32,20 +32,20 @@ export default async function InspectWorkCenterPage({
 
   if (!workCenter) {
     return (
-      <div className="rounded-2xl border-2 border-slate-300 bg-white p-6 text-center text-slate-950 shadow-xs space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-          <AlertTriangle className="h-6 w-6" />
+      <div className="rounded-[6px] border border-[#D8DCE3] bg-white p-6 text-center text-[#111318] space-y-4">
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded border border-[#D8DCE3] bg-[#F9FAFB] text-[#111318]">
+          <AlertTriangle className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-lg font-extrabold text-slate-950">
+          <h1 className="text-base font-semibold text-[#111318]">
             Work Center Not Found
           </h1>
-          <p className="mt-1 text-sm text-slate-700">
+          <p className="mt-1 text-xs text-[#4B5563]">
             No active station matches slug{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-xs font-bold text-slate-950">
+            <code className="rounded bg-[#F3F4F6] px-1.5 py-0.5 font-mono-num text-xs font-medium text-[#111318]">
               {workCenterSlug}
             </code>
-            . Select a valid shop floor station below:
+            . Select a valid station below.
           </p>
         </div>
         <div className="grid gap-2 text-left sm:grid-cols-2">
@@ -53,21 +53,21 @@ export default async function InspectWorkCenterPage({
             <Link
               key={wc.id}
               href={`/inspect/${wc.slug}`}
-              className="rounded-xl border-2 border-slate-300 bg-white p-3 hover:border-slate-950 hover:bg-slate-50 transition-colors"
+              className="rounded-[6px] border border-[#D8DCE3] bg-white p-3 hover:border-[#111318] transition-colors duration-150"
             >
-              <p className="font-mono-num text-xs font-bold text-slate-950">
-                {wc.code} • /inspect/{wc.slug}
+              <p className="font-mono-num text-xs font-semibold text-[#111318]">
+                {wc.code} · /inspect/{wc.slug}
               </p>
-              <p className="text-xs font-medium text-slate-700">{wc.name}</p>
+              <p className="text-xs text-[#4B5563]">{wc.name}</p>
             </Link>
           ))}
         </div>
         <Link
           href="/qr"
-          className="inline-flex items-center gap-2 text-xs font-bold text-sky-700 hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111318] underline underline-offset-2"
         >
-          <QrCode className="h-4 w-4" />
-          Open Printable QR Station Directory
+          <QrCode className="h-3.5 w-3.5" />
+          Open QR Station Directory
         </Link>
       </div>
     );

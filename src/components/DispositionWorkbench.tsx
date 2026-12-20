@@ -5,23 +5,12 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Search,
-  Trash2,
-  Wrench,
   CheckCircle2,
   Camera,
   BellRing,
-  Calculator,
-  Clock,
   RefreshCw,
-  AlertOctagon,
-  SlidersHorizontal,
-  ShieldCheck,
-  FileText,
-  Gauge,
-  Webhook,
-  CheckCheck,
-  ClipboardList,
   ArrowUpRight,
+  Clock,
 } from "lucide-react";
 import {
   getDefectTypeLabel,
@@ -105,61 +94,36 @@ const STATUS_TABS: Array<{ id: string; label: string }> = [
   { id: "USE_AS_IS", label: "Use-As-Is" },
 ];
 
-function getAuditStepMeta(eventType: string): {
+function getAuditDotTone(eventType: string): {
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  nodeClass: string;
-  badgeClass: string;
+  dotClass: string;
+  tagClass: string;
 } {
   switch (eventType) {
-    case "LOGGED":
+    case "SMS_DISPATCHED":
       return {
-        label: "LOGGED",
-        icon: FileText,
-        nodeClass: "border-sky-500/50 bg-sky-500/15 text-sky-300",
-        badgeClass: "border-sky-500/30 bg-sky-500/10 text-sky-300",
+        label: "SMS DISPATCHED",
+        dotClass: "bg-[#E5484D]",
+        tagClass: "border-[#E5484D]/40 text-[#E5484D]",
       };
     case "SCORED":
       return {
         label: "SCORED",
-        icon: Gauge,
-        nodeClass: "border-amber-500/50 bg-amber-500/15 text-amber-300",
-        badgeClass: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-      };
-    case "SMS_DISPATCHED":
-      return {
-        label: "SMS DISPATCHED",
-        icon: BellRing,
-        nodeClass: "border-rose-500/50 bg-rose-500/15 text-rose-300",
-        badgeClass: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-      };
-    case "SMS_ACKNOWLEDGED":
-      return {
-        label: "SMS ACKNOWLEDGED",
-        icon: CheckCheck,
-        nodeClass: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
-        badgeClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-      };
-    case "ERP_SYNCED":
-      return {
-        label: "ERP SYNCED",
-        icon: Webhook,
-        nodeClass: "border-violet-500/50 bg-violet-500/15 text-violet-300",
-        badgeClass: "border-violet-500/30 bg-violet-500/10 text-violet-300",
+        dotClass: "bg-[#E5A00D]",
+        tagClass: "border-[#E5A00D]/40 text-[#E5A00D]",
       };
     case "DISPOSITIONED":
+    case "SMS_ACKNOWLEDGED":
       return {
-        label: "DISPOSITIONED",
-        icon: ShieldCheck,
-        nodeClass: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
-        badgeClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+        label: eventType.replace(/_/g, " "),
+        dotClass: "bg-[#30A46C]",
+        tagClass: "border-[#30A46C]/40 text-[#30A46C]",
       };
     default:
       return {
         label: eventType.replace(/_/g, " "),
-        icon: ClipboardList,
-        nodeClass: "border-slate-600 bg-slate-800 text-slate-300",
-        badgeClass: "border-slate-700 bg-slate-800/80 text-slate-300",
+        dotClass: "bg-[#6B7280]",
+        tagClass: "border-[#2A3140] text-[#9CA3AF]",
       };
   }
 }
@@ -328,7 +292,7 @@ export function DispositionWorkbench() {
         throw new Error(json.error || "Failed to save disposition");
       }
       setToast(
-        `${selectedDefect.ticketNumber} marked as ${decision.replace(/_/g, "-")} (${formatCurrency(json.costImpact.totalCostImpact)} CoQ impact).`
+        `${selectedDefect.ticketNumber} assigned ${decision.replace(/_/g, "-")} (${formatCurrency(json.costImpact.totalCostImpact)} CoQ impact).`
       );
       await loadDefects();
       window.dispatchEvent(new CustomEvent("qa102:refresh"));
@@ -356,65 +320,102 @@ export function DispositionWorkbench() {
   const auditTrail = selectedDefect?.auditEvents ?? [];
 
   return (
-    <div className="space-y-5 text-slate-100">
+    <div className="space-y-5 text-[#F3F4F6]">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#1F2430] pb-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">
-            Material Review Board (MRB)
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            Shift Lead Disposition Workbench
+          <h1 className="text-xl font-semibold tracking-tight text-[#F3F4F6]">
+            Plant 04 / MRB Disposition
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Triage non-conformances, assign Scrap / Rework / Use-As-Is dispositions, calculate Material + Labor P&amp;L impact, and verify the immutable NCR audit trail.
+          <p className="mt-1 text-sm text-[#9CA3AF]">
+            Assign Scrap, Rework, or Use-As-Is dispositions, compute Material + Labor cost impact, and audit NCR lineage.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             href="/alerts"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0E1524] px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-slate-700 hover:text-white transition-colors"
+            className="rounded border border-[#1F2430] bg-[#11141B] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] hover:border-[#2A3140] hover:text-[#F3F4F6] transition-colors duration-150"
           >
-            SMS &amp; ERP Hub
+            SMS &amp; ERP
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition-colors"
+            className="inline-flex items-center gap-1 rounded border border-[#1F2430] bg-[#11141B] px-3 py-1.5 text-xs font-medium text-[#F3F4F6] hover:border-[#2A3140] transition-colors duration-150"
           >
-            View CoQ Rollup
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            CoQ Rollup
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#6B7280]" />
           </Link>
         </div>
       </div>
 
       {toast && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-200">
+        <div className="flex items-center justify-between rounded border border-[#30A46C]/40 bg-[#30A46C]/10 px-4 py-2.5 text-xs text-[#F3F4F6]">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#30A46C] shrink-0" />
             {toast}
           </span>
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="text-xs font-bold text-emerald-300 hover:text-emerald-100"
+            className="text-xs font-medium text-[#9CA3AF] hover:text-[#F3F4F6]"
           >
             Dismiss
           </button>
         </div>
       )}
 
+      {/* Unified 4-Column Hairline Ledger Strip */}
+      <div className="rounded border border-[#1F2430] bg-[#11141B] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1F2430]">
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+            Matching NCRs
+          </p>
+          <p className="mt-1 font-mono-num text-xl font-medium text-[#F3F4F6]">
+            {queueSummary.count}
+          </p>
+        </div>
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+            Critical in View
+          </p>
+          <p
+            className={`mt-1 font-mono-num text-xl font-medium ${
+              queueSummary.critical > 0 ? "text-[#E5484D]" : "text-[#F3F4F6]"
+            }`}
+          >
+            {queueSummary.critical}
+          </p>
+        </div>
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+            Pending Material At Risk
+          </p>
+          <p className="mt-1 font-mono-num text-xl font-medium text-[#F3F4F6]">
+            {formatCurrency(queueSummary.exposure)}
+          </p>
+        </div>
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+            Realized CoQ (View)
+          </p>
+          <p className="mt-1 font-mono-num text-xl font-medium text-[#F3F4F6]">
+            {formatCurrency(queueSummary.totalCoq)}
+          </p>
+        </div>
+      </div>
+
       {/* Filter & Status Bar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-[#0E1524] p-3.5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col gap-3 rounded border border-[#1F2430] bg-[#11141B] px-3.5 py-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-1">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-[3px] px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
                 statusFilter === tab.id
-                  ? "bg-amber-500 text-slate-950 shadow-xs"
-                  : "bg-[#070B14] text-slate-400 border border-slate-800 hover:border-slate-700 hover:text-slate-200"
+                  ? "bg-[#1F2430] text-[#F3F4F6] border-b-2 border-[#E5A00D]"
+                  : "text-[#9CA3AF] hover:text-[#F3F4F6]"
               }`}
             >
               {tab.label}
@@ -423,111 +424,65 @@ export function DispositionWorkbench() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 sm:w-64 sm:flex-none">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <div className="relative flex-1 sm:w-60 sm:flex-none">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search ticket, part, lot…"
-              className="w-full rounded-lg border border-slate-800 bg-[#070B14] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500/60 focus:outline-none"
+              className="w-full rounded border border-[#1F2430] bg-[#0E1117] py-1.5 pl-8 pr-3 text-xs text-[#F3F4F6] placeholder:text-[#6B7280] focus:border-[#E5A00D] focus:outline-none"
             />
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#070B14] px-2.5 py-1.5">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
-            <select
-              aria-label="Filter severity"
-              value={severityFilter}
-              onChange={(e) => setSeverityFilter(e.target.value)}
-              className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none"
-            >
-              <option value="ALL" className="bg-[#0E1524]">
-                All Severities
-              </option>
-              <option value="CRITICAL" className="bg-[#0E1524]">
-                Critical
-              </option>
-              <option value="MAJOR" className="bg-[#0E1524]">
-                Major
-              </option>
-              <option value="MINOR" className="bg-[#0E1524]">
-                Minor
-              </option>
-            </select>
-          </div>
+          <select
+            aria-label="Filter severity"
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
+            className="rounded border border-[#1F2430] bg-[#0E1117] px-2.5 py-1.5 text-xs text-[#F3F4F6] focus:border-[#E5A00D] focus:outline-none"
+          >
+            <option value="ALL">All Severities</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="MAJOR">Major</option>
+            <option value="MINOR">Minor</option>
+          </select>
 
           <button
             type="button"
             onClick={loadDefects}
             aria-label="Refresh MRB queue"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#070B14] px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-700 hover:text-white transition-colors"
+            className="inline-flex items-center justify-center rounded border border-[#1F2430] bg-[#0E1117] p-1.5 text-[#9CA3AF] hover:border-[#2A3140] hover:text-[#F3F4F6] transition-colors duration-150"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
 
-      {/* Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Matching Items
-          </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-slate-100">
-            {queueSummary.count}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Critical in View
-          </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-rose-400">
-            {queueSummary.critical}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Pending Material At Risk
-          </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-amber-400">
-            {formatCurrency(queueSummary.exposure)}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Realized CoQ (In View)
-          </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-sky-400">
-            {formatCurrency(queueSummary.totalCoq)}
-          </p>
-        </div>
-      </div>
-
       {/* Split Master-Detail Workbench */}
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
+      <div className="grid gap-5 lg:grid-cols-12 items-start">
         {/* Left Queue List */}
-        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0E1524] overflow-hidden">
-          <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between bg-[#070B14]/70">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+        <div className="lg:col-span-5 rounded border border-[#1F2430] bg-[#11141B] overflow-hidden">
+          <div className="border-b border-[#1F2430] bg-[#0E1117] px-4 py-2.5 flex items-center justify-between">
+            <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
               Non-Conformance Queue ({defects.length})
             </span>
-            <span className="text-[11px] text-slate-500">Newest first</span>
+            <span className="font-mono-num text-[10px] text-[#6B7280]">
+              Newest first
+            </span>
           </div>
 
-          <div className="divide-y divide-slate-800/80 max-h-[840px] overflow-y-auto">
+          <div className="divide-y divide-[#1F2430] max-h-[820px] overflow-y-auto tactical-scroll">
             {loading && defects.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
+              <div className="p-8 text-center text-xs text-[#6B7280]">
                 Loading MRB queue…
               </div>
             ) : defects.length === 0 ? (
-              <div className="p-8 text-center space-y-2">
-                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-400" />
-                <p className="text-sm font-semibold text-slate-200">
+              <div className="p-8 text-center space-y-1.5">
+                <p className="text-sm font-medium text-[#F3F4F6]">
                   No defects in this view
                 </p>
-                <p className="text-xs text-slate-400">
-                  Try switching tabs to &ldquo;All Defects&rdquo; or clearing search filters.
+                <p className="text-xs text-[#6B7280]">
+                  Switch tabs to All Defects or clear search filters.
                 </p>
               </div>
             ) : (
@@ -538,15 +493,15 @@ export function DispositionWorkbench() {
                     key={item.id}
                     type="button"
                     onClick={() => setSelectedId(item.id)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors border-l-2 ${
+                    className={`w-full text-left px-4 py-3 transition-colors duration-150 border-l-2 ${
                       isSelected
-                        ? "border-l-amber-400 bg-slate-800/75 text-white"
-                        : "border-l-transparent hover:bg-slate-800/35 text-slate-200"
+                        ? "border-l-[#E5A00D] bg-[#161B26]"
+                        : "border-l-transparent hover:bg-[#141821]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono-num text-xs font-bold text-slate-100">
+                        <span className="font-mono-num text-xs font-medium text-[#F3F4F6]">
                           {item.ticketNumber}
                         </span>
                         <SeverityBadge
@@ -557,32 +512,35 @@ export function DispositionWorkbench() {
                       <DispositionBadge status={item.dispositionStatus} />
                     </div>
 
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold truncate text-slate-200">
-                        {item.part.partNumber} — {item.part.name}
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <p className="text-xs text-[#D1D5DB] truncate">
+                        <span className="font-mono-num text-[#9CA3AF]">
+                          {item.part.partNumber}
+                        </span>{" "}
+                        — {item.part.name}
                       </p>
-                      <span className="font-mono-num text-xs font-bold shrink-0 text-amber-300">
+                      <span className="font-mono-num text-xs text-[#F3F4F6] shrink-0">
                         ×{item.quantityAffected}
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                      <span>
-                        {item.workCenter.code} • {getShiftLabel(item.shift)} •{" "}
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B7280]">
+                      <span className="font-mono-num">
+                        {item.workCenter.code} · {getShiftLabel(item.shift)} ·{" "}
                         {getDefectTypeLabel(item.defectType)}
                       </span>
                       <span className="flex items-center gap-1.5">
                         {item.lineStopRequired && (
-                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                          <span className="font-mono-num text-[10px] font-medium text-[#E5484D]">
                             STOP
                           </span>
                         )}
-                        {item.photoUrl && <Camera className="h-3 w-3 text-slate-400" />}
+                        {item.photoUrl && <Camera className="h-3 w-3 text-[#6B7280]" />}
                         {item.smsAlerts.length > 0 && (
-                          <BellRing className="h-3 w-3 text-rose-400" />
+                          <BellRing className="h-3 w-3 text-[#E5484D]" />
                         )}
                         {item.totalCostImpact > 0 && (
-                          <span className="font-mono-num font-bold text-rose-300">
+                          <span className="font-mono-num text-[#E5484D]">
                             {formatCurrency(item.totalCostImpact)}
                           </span>
                         )}
@@ -595,368 +553,364 @@ export function DispositionWorkbench() {
           </div>
         </div>
 
-        {/* Right Detail, Disposition Form & Immutable Audit Trail */}
-        <div className="lg:col-span-7 space-y-5">
+        {/* Right Detail Pane — Flat Hairline Sections (Zero Nested Cards) */}
+        <div className="lg:col-span-7">
           {!selectedDefect ? (
-            <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-12 text-center text-sm text-slate-400">
-              Select a non-conformance record from the queue to review evidence, assign disposition, and inspect its audit trail.
+            <div className="rounded border border-[#1F2430] bg-[#11141B] p-12 text-center text-sm text-[#6B7280]">
+              Select a non-conformance record from the queue to review evidence and assign disposition.
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-800 bg-[#0E1524] overflow-hidden">
-              {/* Record Header */}
-              <div className="border-b border-slate-800 bg-[#070B14]/80 px-5 py-4 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-mono-num text-lg font-bold text-white">
-                      {selectedDefect.ticketNumber}
-                    </h2>
-                    <SeverityBadge
-                      severity={selectedDefect.severity}
-                      score={selectedDefect.severityScore}
-                      size="md"
-                    />
-                    <DispositionBadge status={selectedDefect.dispositionStatus} />
+            <div className="rounded border border-[#1F2430] bg-[#11141B] divide-y divide-[#1F2430]">
+              {/* (a) Header + 4-Column Metadata Strip */}
+              <div>
+                <div className="px-5 py-4 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-mono-num text-base font-semibold text-[#F3F4F6]">
+                        {selectedDefect.ticketNumber}
+                      </h2>
+                      <SeverityBadge
+                        severity={selectedDefect.severity}
+                        score={selectedDefect.severityScore}
+                      />
+                      <DispositionBadge status={selectedDefect.dispositionStatus} />
+                    </div>
+                    <p className="mt-1 text-xs text-[#9CA3AF]">
+                      Logged{" "}
+                      <span className="font-mono-num text-[#D1D5DB]">
+                        {formatShortDate(selectedDefect.createdAt)}
+                      </span>{" "}
+                      by <span className="text-[#F3F4F6]">{selectedDefect.operatorName}</span> ·{" "}
+                      <span className="font-mono-num">{selectedDefect.workCenter.code}</span> (
+                      {selectedDefect.workCenter.name}) · {getShiftLabel(selectedDefect.shift)}
+                    </p>
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-400">
-                    Logged {formatShortDate(selectedDefect.createdAt)} by{" "}
-                    <strong className="text-slate-200">
-                      {selectedDefect.operatorName}
-                    </strong>{" "}
-                    • {selectedDefect.workCenter.code} ({selectedDefect.workCenter.name}) •{" "}
-                    {getShiftLabel(selectedDefect.shift)}
-                  </p>
+                  {selectedDefect.lineStopRequired && (
+                    <span className="rounded-[3px] border border-[#E5484D]/50 bg-[#E5484D]/15 px-2 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wider text-[#E5484D]">
+                      LINE STOP
+                    </span>
+                  )}
                 </div>
-                {selectedDefect.lineStopRequired && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/20 px-2.5 py-1 text-xs font-bold text-rose-200">
-                    <AlertOctagon className="h-3.5 w-3.5 text-rose-400" />
-                    LINE STOP
-                  </span>
-                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#1F2430] divide-y sm:divide-y-0 sm:divide-x divide-[#1F2430] bg-[#0E1117]">
+                  <div className="px-4 py-2.5">
+                    <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                      Part
+                    </p>
+                    <p className="mt-0.5 font-mono-num text-xs font-medium text-[#F3F4F6]">
+                      {selectedDefect.part.partNumber}
+                    </p>
+                    <p className="text-[11px] text-[#9CA3AF] truncate">
+                      {selectedDefect.part.name}
+                    </p>
+                  </div>
+                  <div className="px-4 py-2.5">
+                    <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                      Qty / Lot
+                    </p>
+                    <p className="mt-0.5 font-mono-num text-xs font-medium text-[#F3F4F6]">
+                      {selectedDefect.quantityAffected} pcs
+                    </p>
+                    <p className="font-mono-num text-[11px] text-[#9CA3AF]">
+                      {selectedDefect.lotNumber}
+                    </p>
+                  </div>
+                  <div className="px-4 py-2.5">
+                    <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                      Unit Material
+                    </p>
+                    <p className="mt-0.5 font-mono-num text-xs font-medium text-[#F3F4F6]">
+                      {formatCurrency(selectedDefect.part.unitMaterialCost)}/pc
+                    </p>
+                    <p className="text-[11px] text-[#6B7280]">
+                      {selectedDefect.part.criticalToSafety ? "CTS regulated" : "Standard"}
+                    </p>
+                  </div>
+                  <div className="px-4 py-2.5">
+                    <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                      Station Rate
+                    </p>
+                    <p className="mt-0.5 font-mono-num text-xs font-medium text-[#F3F4F6]">
+                      {formatCurrency(selectedDefect.workCenter.hourlyLaborRate)}/hr
+                    </p>
+                    <p className="text-[11px] text-[#6B7280]">
+                      {selectedDefect.workCenter.shiftLeadName}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="p-5 space-y-5">
-                {/* Part & Evidence Grid */}
-                <div className="grid gap-4 md:grid-cols-12">
-                  <div className="md:col-span-7 space-y-3">
-                    <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-[#070B14] p-3.5 text-xs">
-                      <div>
-                        <p className="text-slate-500">Part Number</p>
-                        <p className="font-mono-num font-bold text-slate-100">
-                          {selectedDefect.part.partNumber}
-                        </p>
-                        <p className="text-slate-400">{selectedDefect.part.name}</p>
-                      </div>
-                      <div>
-                        <p className="text-slate-500">Affected Qty / Lot</p>
-                        <p className="font-mono-num font-bold text-slate-100">
-                          {selectedDefect.quantityAffected} pcs
-                        </p>
-                        <p className="font-mono-num text-slate-400">
-                          {selectedDefect.lotNumber}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-slate-500">Unit Material Cost</p>
-                        <p className="font-mono-num font-bold text-emerald-300">
-                          {formatCurrency(selectedDefect.part.unitMaterialCost)}/pc
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-slate-500">Work Center Labor Rate</p>
-                        <p className="font-mono-num font-bold text-amber-300">
-                          {formatCurrency(selectedDefect.workCenter.hourlyLaborRate)}/hr
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-800 bg-[#070B14] p-3.5">
-                      <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
-                        <span className="font-bold text-slate-100">
-                          {getDefectTypeLabel(selectedDefect.defectType)}
-                        </span>
-                        {selectedDefect.measurementDeviation && (
-                          <span className="rounded border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 font-mono-num text-[11px] font-bold text-amber-300">
-                            {selectedDefect.measurementDeviation}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs leading-relaxed text-slate-300">
-                        {selectedDefect.notes}
-                      </p>
-                    </div>
-
-                    {/* Severity Breakdown */}
-                    <div className="rounded-xl border border-slate-800 bg-[#070B14] p-3">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                        Severity Score Factors ({selectedDefect.severityScore}/100)
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {severityFactors.map((f, i) => (
-                          <span
-                            key={i}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-[#0E1524] px-2 py-0.5 text-[11px] text-slate-300"
-                          >
-                            <span>{f.label}</span>
-                            <strong className="font-mono-num text-amber-300">
-                              +{f.points}
-                            </strong>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Photo Evidence */}
-                  <div className="md:col-span-5">
-                    <div className="h-full min-h-[200px] overflow-hidden rounded-xl border border-slate-800 bg-[#070B14] flex items-center justify-center p-2">
-                      {selectedDefect.photoUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={selectedDefect.photoUrl}
-                          alt={`Evidence for ${selectedDefect.ticketNumber}`}
-                          className="max-h-[280px] h-full w-full object-contain"
-                        />
-                      ) : (
-                        <div className="flex h-full flex-col items-center justify-center p-6 text-center text-slate-500">
-                          <Camera className="h-7 w-7 mb-2 opacity-60" />
-                          <p className="text-xs font-medium">No photo attached</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Disposition Decision Form */}
-                <form
-                  onSubmit={handleSaveDisposition}
-                  className="rounded-2xl border border-slate-700/80 bg-[#070B14]/90 p-4 space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-white">
-                      Assign MRB Disposition
-                    </h3>
-                    {selectedDefect.dispositionAt && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                        <Clock className="h-3 w-3" />
-                        Updated {formatShortDate(selectedDefect.dispositionAt)}
+              {/* (b) Notes + Uncropped CMM Evidence Photo */}
+              <div className="grid md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[#1F2430]">
+                <div className="md:col-span-7 p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#F3F4F6]">
+                      {getDefectTypeLabel(selectedDefect.defectType)}
+                    </span>
+                    {selectedDefect.measurementDeviation && (
+                      <span className="rounded-[3px] border border-[#E5A00D]/40 bg-[#E5A00D]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#E5A00D]">
+                        {selectedDefect.measurementDeviation}
                       </span>
                     )}
                   </div>
+                  <p className="text-xs leading-relaxed text-[#9CA3AF]">
+                    {selectedDefect.notes}
+                  </p>
+                </div>
 
-                  {error && (
-                    <div className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200">
-                      {error}
-                    </div>
-                  )}
-
-                  {/* 3 Disposition Options */}
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleDecisionChange("SCRAP")}
-                      className={`rounded-xl border p-3 text-left transition-all ${
-                        decision === "SCRAP"
-                          ? "border-rose-500 bg-rose-500/15 text-rose-200 ring-1 ring-rose-500/50"
-                          : "border-slate-800 bg-[#0E1524] text-slate-300 hover:border-slate-700"
-                      }`}
-                    >
-                      <Trash2
-                        className={`h-4 w-4 mb-1.5 ${
-                          decision === "SCRAP" ? "text-rose-400" : "text-slate-500"
-                        }`}
-                      />
-                      <p className="text-xs font-bold">Scrap</p>
-                      <p className="text-[11px] opacity-75">Write off material</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDecisionChange("REWORK")}
-                      className={`rounded-xl border p-3 text-left transition-all ${
-                        decision === "REWORK"
-                          ? "border-amber-500 bg-amber-500/15 text-amber-200 ring-1 ring-amber-500/50"
-                          : "border-slate-800 bg-[#0E1524] text-slate-300 hover:border-slate-700"
-                      }`}
-                    >
-                      <Wrench
-                        className={`h-4 w-4 mb-1.5 ${
-                          decision === "REWORK" ? "text-amber-400" : "text-slate-500"
-                        }`}
-                      />
-                      <p className="text-xs font-bold">Rework</p>
-                      <p className="text-[11px] opacity-75">Salvage via labor</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDecisionChange("USE_AS_IS")}
-                      className={`rounded-xl border p-3 text-left transition-all ${
-                        decision === "USE_AS_IS"
-                          ? "border-emerald-500 bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-500/50"
-                          : "border-slate-800 bg-[#0E1524] text-slate-300 hover:border-slate-700"
-                      }`}
-                    >
-                      <CheckCircle2
-                        className={`h-4 w-4 mb-1.5 ${
-                          decision === "USE_AS_IS"
-                            ? "text-emerald-400"
-                            : "text-slate-500"
-                        }`}
-                      />
-                      <p className="text-xs font-bold">Use-As-Is</p>
-                      <p className="text-[11px] opacity-75">MRB concession</p>
-                    </button>
-                  </div>
-
-                  {/* Lead Name + Labor Minutes */}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1">
-                        Dispositioning Shift Lead / Engineer
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={leadName}
-                        onChange={(e) => setLeadName(e.target.value)}
-                        className="w-full rounded-lg border border-slate-800 bg-[#0E1524] px-3 py-2 text-xs font-medium text-slate-100 focus:border-amber-500/60 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1">
-                        {decision === "REWORK"
-                          ? "Rework Labor Time (minutes)"
-                          : decision === "SCRAP"
-                            ? "Scrap Triage / Teardown (minutes)"
-                            : "MRB Review Time (minutes)"}
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={10000}
-                        value={reworkMinutes}
-                        onChange={(e) =>
-                          setReworkMinutes(Math.max(0, Number(e.target.value) || 0))
-                        }
-                        className="w-full rounded-lg border border-slate-800 bg-[#0E1524] px-3 py-2 font-mono-num text-xs font-bold text-slate-100 focus:border-amber-500/60 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      MRB Disposition Rationale / Containment Instructions
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={dispositionNotes}
-                      onChange={(e) => setDispositionNotes(e.target.value)}
-                      placeholder="Document containment verification, rework routing, or concession approval…"
-                      className="w-full rounded-lg border border-slate-800 bg-[#0E1524] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500/60 focus:outline-none"
+                <div className="md:col-span-5 bg-[#0B0D11] p-2.5 flex items-center justify-center min-h-[180px]">
+                  {selectedDefect.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selectedDefect.photoUrl}
+                      alt={`Evidence for ${selectedDefect.ticketNumber}`}
+                      className="max-h-[240px] h-full w-full object-contain"
                     />
-                  </div>
-
-                  {/* Live Automatic Cost Impact Calculator */}
-                  {liveCostPreview && (
-                    <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-amber-400 mb-2.5">
-                        <Calculator className="h-4 w-4" />
-                        Automatic Material + Labor CoQ Impact
-                      </div>
-                      <div className="grid grid-cols-3 gap-3 text-xs">
-                        <div className="rounded-lg bg-[#070B14] p-2.5 border border-slate-800">
-                          <p className="text-slate-400 text-[11px]">Material Cost</p>
-                          <p className="mt-0.5 font-mono-num text-sm font-bold text-rose-400">
-                            {formatCurrency(liveCostPreview.scrapMaterialCost)}
-                          </p>
-                        </div>
-                        <div className="rounded-lg bg-[#070B14] p-2.5 border border-slate-800">
-                          <p className="text-slate-400 text-[11px]">Labor Cost</p>
-                          <p className="mt-0.5 font-mono-num text-sm font-bold text-amber-400">
-                            {formatCurrency(liveCostPreview.reworkLaborCost)}
-                          </p>
-                        </div>
-                        <div className="rounded-lg bg-[#070B14] p-2.5 border border-sky-500/30">
-                          <p className="text-slate-300 text-[11px]">Total P&amp;L Hit</p>
-                          <p className="mt-0.5 font-mono-num text-base font-bold text-white">
-                            {formatCurrency(liveCostPreview.totalCostImpact)}
-                          </p>
-                        </div>
-                      </div>
-                      <p className="mt-2.5 font-mono-num text-[11px] text-slate-400">
-                        Formula: {liveCostPreview.formulaSummary}
-                      </p>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50 transition-colors"
-                  >
-                    {saving
-                      ? "Saving Disposition & Updating CoQ…"
-                      : `Confirm ${decision.replace(/_/g, "-")} Disposition`}
-                  </button>
-                </form>
-
-                {/* Immutable NCR Audit Trail */}
-                <div className="rounded-2xl border border-slate-800 bg-[#070B14] p-4">
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                        Immutable NCR Audit Trail
-                      </h3>
-                    </div>
-                    <span className="rounded-full border border-slate-700 bg-[#0E1524] px-2.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-400">
-                      ISO 9001 / IATF 16949 • {auditTrail.length}{" "}
-                      {auditTrail.length === 1 ? "event" : "events"}
-                    </span>
-                  </div>
-
-                  {auditTrail.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-slate-500">
-                      No audit trail events recorded yet for {selectedDefect.ticketNumber}.
-                    </div>
                   ) : (
-                    <ol className="mt-4 relative space-y-4 before:absolute before:left-[13px] before:top-2 before:bottom-2 before:w-px before:bg-slate-800">
-                      {auditTrail.map((ev) => {
-                        const meta = getAuditStepMeta(ev.eventType);
-                        const StepIcon = meta.icon;
-                        return (
-                          <li key={ev.id} className="relative pl-9">
-                            <span
-                              className={`absolute left-0 top-0.5 flex h-7 w-7 items-center justify-center rounded-full border ${meta.nodeClass}`}
-                            >
-                              <StepIcon className="h-3.5 w-3.5" />
-                            </span>
-                            <div className="rounded-xl border border-slate-800/90 bg-[#0E1524] px-3.5 py-2.5">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span
-                                    className={`rounded border px-1.5 py-0.5 font-mono-num text-[10px] font-bold uppercase tracking-wide ${meta.badgeClass}`}
-                                  >
-                                    {meta.label}
-                                  </span>
-                                  <span className="text-xs font-semibold text-slate-200">
-                                    {ev.actor}
-                                  </span>
-                                </div>
-                                <span className="font-mono-num text-[11px] text-slate-500">
-                                  {formatShortDate(ev.createdAt)}
-                                </span>
-                              </div>
-                              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                                {ev.summary}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
+                    <div className="flex flex-col items-center justify-center py-6 text-center text-[#6B7280]">
+                      <Camera className="h-5 w-5 mb-1.5 opacity-60" />
+                      <p className="text-xs">No photo attached</p>
+                    </div>
                   )}
                 </div>
+              </div>
+
+              {/* (c) Inline Monospace Severity Factor List */}
+              <div className="px-5 py-3 bg-[#0E1117]">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                    Severity Score Factors
+                  </span>
+                  <span className="font-mono-num text-xs text-[#F3F4F6]">
+                    {selectedDefect.severityScore} / 100
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-num text-[11px] text-[#9CA3AF]">
+                  {severityFactors.map((f, i) => (
+                    <span key={i} className="inline-flex items-center gap-1">
+                      <span>{f.label}</span>
+                      <span className="text-[#E5A00D]">+{f.points}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* (d) Disposition Decision Form */}
+              <form onSubmit={handleSaveDisposition} className="p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
+                    Assign MRB Disposition
+                  </h3>
+                  {selectedDefect.dispositionAt && (
+                    <span className="inline-flex items-center gap-1 font-mono-num text-[11px] text-[#6B7280]">
+                      <Clock className="h-3 w-3" />
+                      Updated {formatShortDate(selectedDefect.dispositionAt)}
+                    </span>
+                  )}
+                </div>
+
+                {error && (
+                  <div className="rounded border border-[#E5484D]/45 bg-[#E5484D]/10 px-3 py-2 text-xs text-[#FCA5A5]">
+                    {error}
+                  </div>
+                )}
+
+                {/* Crisp 3-Option Segmented Bar */}
+                <div className="grid grid-cols-3 rounded border border-[#1F2430] divide-x divide-[#1F2430] bg-[#0E1117] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => handleDecisionChange("SCRAP")}
+                    className={`px-3 py-2.5 text-left transition-colors duration-150 ${
+                      decision === "SCRAP"
+                        ? "bg-[#E5484D]/15 text-[#F3F4F6] border-b-2 border-b-[#E5484D]"
+                        : "text-[#9CA3AF] hover:text-[#F3F4F6]"
+                    }`}
+                  >
+                    <p className="text-xs font-medium">Scrap</p>
+                    <p className="text-[11px] text-[#6B7280]">Write off material</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDecisionChange("REWORK")}
+                    className={`px-3 py-2.5 text-left transition-colors duration-150 ${
+                      decision === "REWORK"
+                        ? "bg-[#E5A00D]/15 text-[#F3F4F6] border-b-2 border-b-[#E5A00D]"
+                        : "text-[#9CA3AF] hover:text-[#F3F4F6]"
+                    }`}
+                  >
+                    <p className="text-xs font-medium">Rework</p>
+                    <p className="text-[11px] text-[#6B7280]">Salvage via labor</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDecisionChange("USE_AS_IS")}
+                    className={`px-3 py-2.5 text-left transition-colors duration-150 ${
+                      decision === "USE_AS_IS"
+                        ? "bg-[#30A46C]/15 text-[#F3F4F6] border-b-2 border-b-[#30A46C]"
+                        : "text-[#9CA3AF] hover:text-[#F3F4F6]"
+                    }`}
+                  >
+                    <p className="text-xs font-medium">Use-As-Is</p>
+                    <p className="text-[11px] text-[#6B7280]">MRB concession</p>
+                  </button>
+                </div>
+
+                {/* Compact Inputs */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                      Dispositioning Shift Lead / Engineer
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={leadName}
+                      onChange={(e) => setLeadName(e.target.value)}
+                      className="w-full rounded border border-[#1F2430] bg-[#0E1117] px-3 py-2 text-xs text-[#F3F4F6] focus:border-[#E5A00D] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                      {decision === "REWORK"
+                        ? "Rework Labor Time (minutes)"
+                        : decision === "SCRAP"
+                          ? "Scrap Triage / Teardown (minutes)"
+                          : "MRB Review Time (minutes)"}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={reworkMinutes}
+                      onChange={(e) =>
+                        setReworkMinutes(Math.max(0, Number(e.target.value) || 0))
+                      }
+                      className="w-full rounded border border-[#1F2430] bg-[#0E1117] px-3 py-2 font-mono-num text-xs text-[#F3F4F6] focus:border-[#E5A00D] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                    Disposition Rationale / Containment Instructions
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={dispositionNotes}
+                    onChange={(e) => setDispositionNotes(e.target.value)}
+                    placeholder="Document containment verification, rework routing, or concession approval…"
+                    className="w-full rounded border border-[#1F2430] bg-[#0E1117] px-3 py-2 text-xs text-[#F3F4F6] placeholder:text-[#6B7280] focus:border-[#E5A00D] focus:outline-none"
+                  />
+                </div>
+
+                {/* Flat 3-Column Cost Impact Readout */}
+                {liveCostPreview && (
+                  <div className="rounded border border-[#1F2430] bg-[#0E1117]">
+                    <div className="grid grid-cols-3 divide-x divide-[#1F2430]">
+                      <div className="px-3.5 py-2.5">
+                        <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                          Material
+                        </p>
+                        <p
+                          className={`mt-0.5 font-mono-num text-sm font-medium ${
+                            liveCostPreview.scrapMaterialCost > 0
+                              ? "text-[#E5484D]"
+                              : "text-[#9CA3AF]"
+                          }`}
+                        >
+                          {formatCurrency(liveCostPreview.scrapMaterialCost)}
+                        </p>
+                      </div>
+                      <div className="px-3.5 py-2.5">
+                        <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                          Labor
+                        </p>
+                        <p
+                          className={`mt-0.5 font-mono-num text-sm font-medium ${
+                            liveCostPreview.reworkLaborCost > 0
+                              ? "text-[#E5A00D]"
+                              : "text-[#9CA3AF]"
+                          }`}
+                        >
+                          {formatCurrency(liveCostPreview.reworkLaborCost)}
+                        </p>
+                      </div>
+                      <div className="px-3.5 py-2.5">
+                        <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                          Total CoQ
+                        </p>
+                        <p className="mt-0.5 font-mono-num text-sm font-semibold text-[#F3F4F6]">
+                          {formatCurrency(liveCostPreview.totalCostImpact)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="border-t border-[#1F2430] px-3.5 py-1.5 font-mono-num text-[11px] text-[#6B7280]">
+                      {liveCostPreview.formulaSummary}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="w-full rounded bg-[#E5A00D] px-4 py-2.5 text-xs font-semibold text-[#0B0D11] hover:bg-[#F0AD1E] disabled:opacity-50 transition-colors duration-150"
+                >
+                  {saving
+                    ? "Saving Disposition…"
+                    : `Confirm ${decision.replace(/_/g, "-")} Disposition`}
+                </button>
+              </form>
+
+              {/* (e) Clean Vertical Immutable Audit Trail */}
+              <div className="p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
+                    Immutable NCR Audit Trail
+                  </h3>
+                  <span className="font-mono-num text-[10px] text-[#6B7280]">
+                    ISO 9001 / IATF 16949 · {auditTrail.length}{" "}
+                    {auditTrail.length === 1 ? "event" : "events"}
+                  </span>
+                </div>
+
+                {auditTrail.length === 0 ? (
+                  <p className="py-4 text-xs text-[#6B7280]">
+                    No audit trail events recorded for {selectedDefect.ticketNumber}.
+                  </p>
+                ) : (
+                  <ol className="relative space-y-3 before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-[#1F2430]">
+                    {auditTrail.map((ev) => {
+                      const meta = getAuditDotTone(ev.eventType);
+                      return (
+                        <li key={ev.id} className="relative pl-5">
+                          <span
+                            className={`absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-[#11141B] ${meta.dotClass}`}
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`rounded-[3px] border px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider ${meta.tagClass}`}
+                              >
+                                {meta.label}
+                              </span>
+                              <span className="text-xs font-medium text-[#F3F4F6]">
+                                {ev.actor}
+                              </span>
+                            </div>
+                            <span className="font-mono-num text-[11px] text-[#6B7280]">
+                              {formatShortDate(ev.createdAt)}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-[#9CA3AF] leading-relaxed">
+                            {ev.summary}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
               </div>
             </div>
           )}

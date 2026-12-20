@@ -1,15 +1,6 @@
 "use client";
 
 import React from "react";
-import {
-  AlertOctagon,
-  AlertTriangle,
-  Info,
-  Trash2,
-  Wrench,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
 
 export function SeverityBadge({
   severity,
@@ -22,56 +13,50 @@ export function SeverityBadge({
   size?: "sm" | "md";
   surface?: "dark" | "light";
 }) {
-  const padding = size === "md" ? "px-3 py-1 text-xs" : "px-2 py-0.5 text-[11px]";
+  const sizing =
+    size === "md" ? "px-2 py-0.5 text-[11px]" : "px-1.5 py-0.5 text-[10px]";
   const isLight = surface === "light";
 
   if (severity === "CRITICAL") {
     const tone = isLight
-      ? "border-red-300 bg-red-50 text-red-700"
-      : "qa-badge-critical border-red-500/35 bg-red-500/15 text-red-300 shadow-[inset_0_1px_0_rgba(248,113,113,0.18)]";
+      ? "border-[#C93237]/45 bg-[#FDF2F2] text-[#B91C1C]"
+      : "qa-badge-critical border-[#E5484D]/45 bg-[#E5484D]/10 text-[#F87171]";
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full border font-semibold tracking-wide ${tone} ${padding}`}
+        className={`inline-flex items-center gap-1 rounded-[3px] border font-mono-num font-medium uppercase tracking-wider leading-none ${tone} ${sizing}`}
       >
-        <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
+        <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0" />
         CRITICAL
-        {score !== undefined && (
-          <span className="font-mono-num opacity-85">({score})</span>
-        )}
+        {score !== undefined && <span className="opacity-80">{score}</span>}
       </span>
     );
   }
 
   if (severity === "MAJOR") {
     const tone = isLight
-      ? "border-amber-300 bg-amber-50 text-amber-900"
-      : "qa-badge-major border-amber-500/35 bg-amber-500/15 text-amber-300 shadow-[inset_0_1px_0_rgba(251,191,36,0.15)]";
+      ? "border-[#B87B08]/45 bg-[#FEF9EC] text-[#9A6304]"
+      : "qa-badge-major border-[#E5A00D]/45 bg-[#E5A00D]/10 text-[#E5A00D]";
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full border font-semibold tracking-wide ${tone} ${padding}`}
+        className={`inline-flex items-center gap-1 rounded-[3px] border font-mono-num font-medium uppercase tracking-wider leading-none ${tone} ${sizing}`}
       >
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+        <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0" />
         MAJOR
-        {score !== undefined && (
-          <span className="font-mono-num opacity-85">({score})</span>
-        )}
+        {score !== undefined && <span className="opacity-80">{score}</span>}
       </span>
     );
   }
 
   const tone = isLight
-    ? "border-sky-300 bg-sky-50 text-sky-800"
-    : "qa-badge-minor border-sky-500/35 bg-sky-500/15 text-sky-300 shadow-[inset_0_1px_0_rgba(56,189,248,0.15)]";
+    ? "border-[#D8DCE3] bg-[#F1F2EE] text-[#4B5563]"
+    : "qa-badge-minor border-[#2A3140] bg-[#161B24] text-[#9CA3AF]";
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border font-semibold tracking-wide ${tone} ${padding}`}
+      className={`inline-flex items-center gap-1 rounded-[3px] border font-mono-num font-medium uppercase tracking-wider leading-none ${tone} ${sizing}`}
     >
-      <Info className="h-3.5 w-3.5 shrink-0" />
       MINOR
-      {score !== undefined && (
-        <span className="font-mono-num opacity-85">({score})</span>
-      )}
+      {score !== undefined && <span className="opacity-80">{score}</span>}
     </span>
   );
 }
@@ -84,59 +69,33 @@ export function DispositionBadge({
   surface?: "dark" | "light";
 }) {
   const isLight = surface === "light";
+  const base =
+    "inline-flex items-center rounded-[3px] border px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wider leading-none";
 
   if (status === "SCRAP") {
     const tone = isLight
-      ? "border-rose-300 bg-rose-50 text-rose-700"
-      : "qa-badge-scrap border-rose-500/35 bg-rose-500/15 text-rose-300";
-    return (
-      <span
-        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${tone}`}
-      >
-        <Trash2 className="h-3 w-3 shrink-0" />
-        SCRAP
-      </span>
-    );
+      ? "border-[#C93237]/45 bg-[#FDF2F2] text-[#B91C1C]"
+      : "qa-badge-scrap border-[#E5484D]/45 bg-[#E5484D]/10 text-[#F87171]";
+    return <span className={`${base} ${tone}`}>SCRAP</span>;
   }
 
   if (status === "REWORK") {
     const tone = isLight
-      ? "border-amber-300 bg-amber-50 text-amber-900"
-      : "qa-badge-rework border-amber-500/35 bg-amber-500/15 text-amber-300";
-    return (
-      <span
-        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${tone}`}
-      >
-        <Wrench className="h-3 w-3 shrink-0" />
-        REWORK
-      </span>
-    );
+      ? "border-[#B87B08]/45 bg-[#FEF9EC] text-[#9A6304]"
+      : "qa-badge-rework border-[#E5A00D]/45 bg-[#E5A00D]/10 text-[#E5A00D]";
+    return <span className={`${base} ${tone}`}>REWORK</span>;
   }
 
   if (status === "USE_AS_IS") {
     const tone = isLight
-      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-      : "qa-badge-useasis border-emerald-500/35 bg-emerald-500/15 text-emerald-300";
-    return (
-      <span
-        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${tone}`}
-      >
-        <CheckCircle2 className="h-3 w-3 shrink-0" />
-        USE-AS-IS
-      </span>
-    );
+      ? "border-[#248255]/45 bg-[#EFFAF4] text-[#1F7049]"
+      : "qa-badge-useasis border-[#30A46C]/45 bg-[#30A46C]/10 text-[#30A46C]";
+    return <span className={`${base} ${tone}`}>USE-AS-IS</span>;
   }
 
   const tone = isLight
-    ? "border-slate-300 bg-slate-100 text-slate-700"
-    : "qa-badge-pending border-slate-500/35 bg-slate-500/15 text-slate-300";
+    ? "border-[#D8DCE3] bg-[#F1F2EE] text-[#4B5563]"
+    : "qa-badge-pending border-[#2A3140] bg-[#161B24] text-[#9CA3AF]";
 
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${tone}`}
-    >
-      <Clock className="h-3 w-3 shrink-0" />
-      PENDING MRB
-    </span>
-  );
+  return <span className={`${base} ${tone}`}>PENDING MRB</span>;
 }

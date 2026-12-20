@@ -3,20 +3,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  BellRing,
   CheckCircle2,
-  MessageSquareText,
   RefreshCw,
   ArrowUpRight,
-  PhoneCall,
-  Webhook,
   ChevronDown,
   ChevronUp,
   Copy,
   Check,
-  Terminal,
-  Zap,
-  Globe,
 } from "lucide-react";
 import { formatShortDate } from "@/lib/format";
 import { DispositionBadge, SeverityBadge } from "./Badges";
@@ -143,299 +136,260 @@ export function AlertsClient() {
       : 0;
 
   return (
-    <div className="space-y-6 text-slate-100">
+    <div className="space-y-5 text-[#F3F4F6]">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#1F2430] pb-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">
-            Automated Escalation &amp; Enterprise Sync
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            Escalations &amp; Enterprise Integrations Hub
+          <h1 className="text-xl font-semibold tracking-tight text-[#F3F4F6]">
+            Plant 04 / Escalations &amp; ERP Sync
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Real-time Twilio SMS Shift Lead paging for Critical defects alongside outbound SAP ERP QM OData &amp; Slack Ops webhook telemetry.
+          <p className="mt-1 text-sm text-[#9CA3AF]">
+            Twilio SMS shift-lead paging for Critical defects and outbound SAP ERP QM OData &amp; Slack Ops webhook logs.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 font-mono-num text-xs font-bold text-rose-300">
-            {unacknowledgedCount} Unacknowledged SMS
-          </span>
-          <button
-            type="button"
-            onClick={loadAlerts}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0E1524] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-slate-700 hover:text-white transition-colors"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={loadAlerts}
+          className="inline-flex items-center gap-1.5 rounded border border-[#1F2430] bg-[#11141B] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] hover:border-[#2A3140] hover:text-[#F3F4F6] transition-colors duration-150 self-start sm:self-auto"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
       </div>
 
-      {/* Telemetry Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      {/* Unified 4-Column Monochrome Hairline Strip */}
+      <div className="rounded border border-[#1F2430] bg-[#11141B] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1F2430]">
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
             SMS Dispatched
           </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-slate-100">
+          <p className="mt-1 font-mono-num text-xl font-medium text-[#F3F4F6]">
             {alerts.length}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
             Awaiting Ack
           </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-rose-400">
+          <p
+            className={`mt-1 font-mono-num text-xl font-medium ${
+              unacknowledgedCount > 0 ? "text-[#E5484D]" : "text-[#F3F4F6]"
+            }`}
+          >
             {unacknowledgedCount}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
             ERP / Ops Webhooks
           </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-sky-400">
+          <p className="mt-1 font-mono-num text-xl font-medium text-[#F3F4F6]">
             {webhooks.length}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0E1524] px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="px-4 py-3">
+          <p className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
             Avg Webhook Latency
           </p>
-          <p className="mt-1 font-mono-num text-xl font-bold text-emerald-400">
+          <p className="mt-1 font-mono-num text-xl font-medium text-[#F3F4F6]">
             {avgLatencyMs > 0 ? `${avgLatencyMs} ms` : "—"}
           </p>
         </div>
       </div>
 
-      {/* Two-Tab Navigation */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+      {/* Restrained Underline Tab Bar */}
+      <div className="flex items-center gap-6 border-b border-[#1F2430]">
         <button
           type="button"
           onClick={() => setActiveTab("sms")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+          className={`pb-2.5 text-xs font-medium transition-colors duration-150 -mb-px ${
             activeTab === "sms"
-              ? "bg-amber-500 text-slate-950 shadow-xs"
-              : "border border-slate-800 bg-[#0E1524] text-slate-300 hover:border-slate-700 hover:text-white"
+              ? "border-b-2 border-[#E5A00D] text-[#F3F4F6]"
+              : "border-b-2 border-transparent text-[#9CA3AF] hover:text-[#F3F4F6]"
           }`}
         >
-          <BellRing className="h-4 w-4" />
-          Twilio SMS Escalations
-          <span
-            className={`rounded-full px-2 py-0.5 font-mono-num text-[10px] ${
-              activeTab === "sms"
-                ? "bg-slate-950/20 text-slate-950"
-                : "bg-[#070B14] text-slate-400"
-            }`}
-          >
-            {alerts.length}
+          Twilio SMS Escalations{" "}
+          <span className="ml-1 font-mono-num text-[11px] text-[#6B7280]">
+            ({alerts.length})
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("webhooks")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+          className={`pb-2.5 text-xs font-medium transition-colors duration-150 -mb-px ${
             activeTab === "webhooks"
-              ? "bg-amber-500 text-slate-950 shadow-xs"
-              : "border border-slate-800 bg-[#0E1524] text-slate-300 hover:border-slate-700 hover:text-white"
+              ? "border-b-2 border-[#E5A00D] text-[#F3F4F6]"
+              : "border-b-2 border-transparent text-[#9CA3AF] hover:text-[#F3F4F6]"
           }`}
         >
-          <Webhook className="h-4 w-4" />
-          Outbound ERP &amp; Ops Webhooks
-          <span
-            className={`rounded-full px-2 py-0.5 font-mono-num text-[10px] ${
-              activeTab === "webhooks"
-                ? "bg-slate-950/20 text-slate-950"
-                : "bg-[#070B14] text-slate-400"
-            }`}
-          >
-            {webhooks.length}
+          Outbound ERP &amp; Ops Webhooks{" "}
+          <span className="ml-1 font-mono-num text-[11px] text-[#6B7280]">
+            ({webhooks.length})
           </span>
         </button>
       </div>
 
       {/* TAB 1: TWILIO SMS ESCALATIONS */}
       {activeTab === "sms" && (
-        <div className="space-y-4">
+        <div className="rounded border border-[#1F2430] bg-[#11141B] divide-y divide-[#1F2430]">
           {loading && alerts.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-10 text-center text-sm text-slate-400">
+            <div className="p-10 text-center text-xs text-[#6B7280]">
               Loading SMS escalation log…
             </div>
           ) : alerts.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-10 text-center text-sm text-slate-400">
-              No Critical SMS alerts dispatched yet. Log a Critical defect or trigger a simulation from the FDE Demo Bar.
+            <div className="p-10 text-center text-xs text-[#6B7280]">
+              No Critical SMS alerts dispatched yet. Log a Critical defect or run a simulation to trigger an alert.
             </div>
           ) : (
-            alerts.map((alert) => (
-              <div
-                key={alert.id}
-                className={`rounded-2xl border bg-[#0E1524] p-5 transition-all ${
-                  !alert.acknowledgedAt
-                    ? "border-rose-500/50 ring-1 ring-rose-500/20"
-                    : "border-slate-800"
-                }`}
-              >
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="space-y-2.5 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <BellRing
-                        className={`h-4 w-4 ${
-                          alert.acknowledgedAt
-                            ? "text-slate-500"
-                            : "text-rose-400 animate-pulse"
-                        }`}
-                      />
-                      <span className="font-mono-num text-sm font-bold text-white">
-                        {alert.defectLog.ticketNumber}
-                      </span>
-                      <SeverityBadge
-                        severity={alert.defectLog.severity}
-                        score={alert.defectLog.severityScore}
-                      />
-                      <DispositionBadge status={alert.defectLog.dispositionStatus} />
-                      <span className="rounded border border-slate-700 bg-[#070B14] px-2 py-0.5 font-mono-num text-[10px] font-semibold text-emerald-300">
-                        {alert.provider} • {alert.status}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-                      <span className="inline-flex items-center gap-1.5">
-                        <PhoneCall className="h-3.5 w-3.5 text-slate-500" />
-                        To: <strong className="text-slate-200">{alert.recipientName}</strong>{" "}
-                        <span className="font-mono-num text-slate-300">
-                          ({alert.recipientPhone})
+            alerts.map((alert) => {
+              const isUnacked = !alert.acknowledgedAt;
+              return (
+                <div
+                  key={alert.id}
+                  className={`p-4 sm:p-5 border-l-2 ${
+                    isUnacked ? "border-l-[#E5484D]" : "border-l-transparent"
+                  }`}
+                >
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="space-y-2.5 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono-num text-sm font-medium text-[#F3F4F6]">
+                          {alert.defectLog.ticketNumber}
                         </span>
-                      </span>
-                      <span>
-                        Station:{" "}
-                        <strong className="text-slate-200">
-                          {alert.defectLog.workCenter.code}
-                        </strong>{" "}
-                        — {alert.defectLog.workCenter.name}
-                      </span>
-                      <span className="font-mono-num text-slate-400">
-                        Dispatched: {formatShortDate(alert.createdAt)}
-                      </span>
-                    </div>
-
-                    {/* Phone-style Dark SMS Payload Card */}
-                    <div className="mt-2 rounded-xl border border-slate-800 bg-[#070B14] p-4 text-slate-100">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-num text-slate-400 mb-2 pb-2 border-b border-slate-800/80">
-                        <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-emerald-400">
-                          <MessageSquareText className="h-3.5 w-3.5" />
-                          TWILIO SMS PAYLOAD
+                        <SeverityBadge
+                          severity={alert.defectLog.severity}
+                          score={alert.defectLog.severityScore}
+                        />
+                        <DispositionBadge status={alert.defectLog.dispositionStatus} />
+                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-[#6B7280]">
+                          {alert.provider} · {alert.status}
                         </span>
-                        <span className="text-slate-400">SID: {alert.messageSid}</span>
                       </div>
-                      <pre className="whitespace-pre-wrap font-mono-num text-xs leading-relaxed text-slate-200">
-                        {alert.messageBody}
-                      </pre>
-                    </div>
-                  </div>
 
-                  <div className="flex shrink-0 flex-row items-center gap-2 lg:flex-col lg:items-end">
-                    {alert.acknowledgedAt ? (
-                      <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-right">
-                        <p className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Acknowledged
-                        </p>
-                        <p className="text-[11px] text-emerald-200/80">
-                          {alert.acknowledgedBy} • {formatShortDate(alert.acknowledgedAt)}
-                        </p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#9CA3AF]">
+                        <span>
+                          Recipient:{" "}
+                          <span className="text-[#F3F4F6]">{alert.recipientName}</span>{" "}
+                          <span className="font-mono-num text-[#9CA3AF]">
+                            ({alert.recipientPhone})
+                          </span>
+                        </span>
+                        <span>
+                          Station:{" "}
+                          <span className="font-mono-num text-[#F3F4F6]">
+                            {alert.defectLog.workCenter.code}
+                          </span>{" "}
+                          — {alert.defectLog.workCenter.name}
+                        </span>
+                        <span className="font-mono-num text-[#6B7280]">
+                          {formatShortDate(alert.createdAt)}
+                        </span>
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={ackingId === alert.id}
-                        onClick={() => handleAcknowledge(alert.id, alert.recipientName)}
-                        className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50 transition-colors"
+
+                      {/* Recessed SMS Payload Block */}
+                      <div className="rounded border border-[#1F2430] bg-[#0E1117]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2430] px-3 py-1.5 font-mono-num text-[10px] text-[#6B7280]">
+                          <span>TWILIO SMS PAYLOAD</span>
+                          <span>SID: {alert.messageSid}</span>
+                        </div>
+                        <pre className="whitespace-pre-wrap p-3 font-mono-num text-xs leading-relaxed text-[#D1D5DB]">
+                          {alert.messageBody}
+                        </pre>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-row items-center gap-2 lg:flex-col lg:items-end">
+                      {alert.acknowledgedAt ? (
+                        <div className="text-right">
+                          <p className="inline-flex items-center gap-1 font-mono-num text-[11px] font-medium text-[#30A46C]">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            ACKNOWLEDGED
+                          </p>
+                          <p className="font-mono-num text-[10px] text-[#6B7280]">
+                            {alert.acknowledgedBy} · {formatShortDate(alert.acknowledgedAt)}
+                          </p>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={ackingId === alert.id}
+                          onClick={() => handleAcknowledge(alert.id, alert.recipientName)}
+                          className="rounded border border-[#E5484D]/45 bg-[#E5484D]/10 px-3 py-1.5 text-xs font-medium text-[#F87171] hover:bg-[#E5484D]/20 disabled:opacity-50 transition-colors duration-150"
+                        >
+                          {ackingId === alert.id ? "Acknowledging…" : "Acknowledge Alert"}
+                        </button>
+                      )}
+
+                      <Link
+                        href={`/disposition?ticket=${alert.defectLog.ticketNumber}`}
+                        className="inline-flex items-center gap-1 rounded border border-[#1F2430] bg-[#0E1117] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] hover:border-[#2A3140] hover:text-[#F3F4F6] transition-colors duration-150"
                       >
-                        {ackingId === alert.id ? "Acknowledging…" : "Acknowledge Alert"}
-                      </button>
-                    )}
-
-                    <Link
-                      href={`/disposition?ticket=${alert.defectLog.ticketNumber}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#070B14] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-amber-500/50 hover:text-amber-300 transition-colors"
-                    >
-                      Open in MRB
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
+                        Open in MRB
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
 
       {/* TAB 2: OUTBOUND ERP & OPS WEBHOOKS */}
       {activeTab === "webhooks" && (
-        <div className="space-y-4">
+        <div className="rounded border border-[#1F2430] bg-[#11141B] divide-y divide-[#1F2430]">
           {loading && webhooks.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-10 text-center text-sm text-slate-400">
-              Loading outbound ERP &amp; Ops webhook events…
+            <div className="p-10 text-center text-xs text-[#6B7280]">
+              Loading outbound ERP &amp; Ops webhook logs…
             </div>
           ) : webhooks.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-[#0E1524] p-10 text-center space-y-2">
-              <Webhook className="mx-auto h-8 w-8 text-slate-500" />
-              <p className="text-sm font-semibold text-slate-200">
-                No outbound webhook deliveries recorded yet
+            <div className="p-10 text-center space-y-1">
+              <p className="text-sm font-medium text-[#F3F4F6]">
+                No outbound webhook deliveries recorded
               </p>
-              <p className="text-xs text-slate-400">
-                Critical defects and MRB dispositions automatically emit SAP ERP QM OData and Slack Ops webhook payloads.
+              <p className="text-xs text-[#6B7280]">
+                Critical defects and MRB dispositions emit SAP ERP QM OData and Slack Ops payloads.
               </p>
             </div>
           ) : (
             webhooks.map((wh) => {
               const isExpanded = expandedWebhookId === wh.id;
-              const isSap = wh.targetSystem === "SAP_ERP_QM";
               const isSuccess = wh.httpStatus >= 200 && wh.httpStatus < 300;
               const prettyJson = formatJsonPretty(wh.payloadJson);
 
               return (
-                <div
-                  key={wh.id}
-                  className="rounded-2xl border border-slate-800 bg-[#0E1524] p-5 transition-colors hover:border-slate-700"
-                >
+                <div key={wh.id} className="p-4 sm:p-5">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="space-y-2 flex-1 min-w-0">
+                    <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 font-mono-num text-[11px] font-bold uppercase ${
-                            isSap
-                              ? "border-sky-500/40 bg-sky-500/15 text-sky-300"
-                              : "border-violet-500/40 bg-violet-500/15 text-violet-300"
-                          }`}
-                        >
-                          <Zap className="h-3 w-3" />
+                        <span className="rounded-[3px] border border-[#2A3140] bg-[#0E1117] px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wider text-[#F3F4F6]">
                           {wh.targetSystem}
                         </span>
 
-                        <span className="rounded border border-slate-700 bg-[#070B14] px-2 py-0.5 font-mono-num text-[11px] font-semibold text-slate-200">
+                        <span className="font-mono-num text-xs text-[#D1D5DB]">
                           {wh.eventName}
                         </span>
 
                         <span
-                          className={`rounded border px-2 py-0.5 font-mono-num text-[11px] font-bold ${
+                          className={`rounded-[3px] border px-1.5 py-0.5 font-mono-num text-[10px] uppercase ${
                             isSuccess
-                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                              : "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                              ? "border-[#30A46C]/40 bg-[#30A46C]/10 text-[#30A46C]"
+                              : "border-[#E5484D]/40 bg-[#E5484D]/10 text-[#E5484D]"
                           }`}
                         >
                           HTTP {wh.httpStatus}
                         </span>
 
-                        <span className="font-mono-num text-[11px] text-slate-400">
+                        <span className="font-mono-num text-[11px] text-[#6B7280]">
                           {wh.latencyMs} ms
                         </span>
 
                         {wh.defectLog && (
                           <>
-                            <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono-num text-[11px] font-bold text-amber-300">
+                            <span className="font-mono-num text-xs text-[#E5A00D]">
                               {wh.defectLog.ticketNumber}
                             </span>
                             <SeverityBadge
@@ -446,22 +400,14 @@ export function AlertsClient() {
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-                        <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-slate-300 truncate max-w-full">
-                          <Globe className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                          <span className="truncate">{wh.endpointUrl}</span>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-num text-[11px] text-[#6B7280]">
+                        <span className="truncate max-w-full text-[#9CA3AF]">
+                          {wh.endpointUrl}
                         </span>
                         {wh.defectLog?.workCenter && (
-                          <span>
-                            Cell:{" "}
-                            <strong className="text-slate-200">
-                              {wh.defectLog.workCenter.code}
-                            </strong>
-                          </span>
+                          <span>{wh.defectLog.workCenter.code}</span>
                         )}
-                        <span className="font-mono-num">
-                          {formatShortDate(wh.createdAt)}
-                        </span>
+                        <span>{formatShortDate(wh.createdAt)}</span>
                       </div>
                     </div>
 
@@ -471,21 +417,20 @@ export function AlertsClient() {
                         onClick={() =>
                           setExpandedWebhookId(isExpanded ? null : wh.id)
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#070B14] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-500/50 hover:text-sky-300 transition-colors"
+                        className="inline-flex items-center gap-1 rounded border border-[#1F2430] bg-[#0E1117] px-2.5 py-1.5 text-xs font-medium text-[#F3F4F6] hover:border-[#2A3140] transition-colors duration-150"
                       >
-                        <Terminal className="h-3.5 w-3.5" />
-                        {isExpanded ? "Hide JSON" : "Inspect Payload"}
+                        {isExpanded ? "Hide JSON" : "Inspect JSON"}
                         {isExpanded ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
+                          <ChevronUp className="h-3.5 w-3.5 text-[#6B7280]" />
                         ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
+                          <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
                         )}
                       </button>
 
                       {wh.defectLog && (
                         <Link
                           href={`/disposition?ticket=${wh.defectLog.ticketNumber}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#070B14] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-amber-500/50 hover:text-amber-300 transition-colors"
+                          className="inline-flex items-center gap-1 rounded border border-[#1F2430] bg-[#0E1117] px-2.5 py-1.5 text-xs font-medium text-[#9CA3AF] hover:border-[#2A3140] hover:text-[#F3F4F6] transition-colors duration-150"
                         >
                           MRB
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -495,28 +440,28 @@ export function AlertsClient() {
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-4 rounded-xl border border-slate-800 bg-[#070B14] overflow-hidden">
-                      <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2 text-[11px] font-mono-num text-slate-400">
-                        <span>POST {wh.endpointUrl}</span>
+                    <div className="mt-3 rounded border border-[#1F2430] bg-[#0E1117] overflow-hidden">
+                      <div className="flex items-center justify-between border-b border-[#1F2430] px-3 py-1.5 font-mono-num text-[10px] text-[#6B7280]">
+                        <span className="truncate">POST {wh.endpointUrl}</span>
                         <button
                           type="button"
                           onClick={() => handleCopyPayload(wh.id, wh.payloadJson)}
-                          className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#0E1524] px-2 py-0.5 text-[11px] font-semibold text-slate-300 hover:text-white"
+                          className="inline-flex items-center gap-1 rounded border border-[#1F2430] bg-[#11141B] px-2 py-0.5 text-[10px] text-[#9CA3AF] hover:text-[#F3F4F6] shrink-0"
                         >
                           {copiedWebhookId === wh.id ? (
                             <>
-                              <Check className="h-3 w-3 text-emerald-400" />
+                              <Check className="h-3 w-3 text-[#30A46C]" />
                               Copied
                             </>
                           ) : (
                             <>
                               <Copy className="h-3 w-3" />
-                              Copy JSON
+                              Copy
                             </>
                           )}
                         </button>
                       </div>
-                      <pre className="max-h-80 overflow-auto p-4 font-mono-num text-xs leading-relaxed text-sky-200">
+                      <pre className="max-h-80 overflow-auto p-3.5 font-mono-num text-xs leading-relaxed text-[#D1D5DB] tactical-scroll">
                         {prettyJson}
                       </pre>
                     </div>

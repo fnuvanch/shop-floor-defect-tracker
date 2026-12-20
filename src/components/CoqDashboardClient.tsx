@@ -15,18 +15,9 @@ import {
   Area,
 } from "recharts";
 import {
-  DollarSign,
-  Trash2,
-  Wrench,
-  AlertOctagon,
-  Clock,
-  TrendingDown,
   RefreshCw,
-  BellRing,
-  CheckCircle2,
+  Check,
   ArrowUpRight,
-  SlidersHorizontal,
-  QrCode,
   Download,
   FileJson,
   Sliders,
@@ -198,7 +189,6 @@ export function CoqDashboardClient() {
     loadDashboard();
   }, [loadDashboard]);
 
-  // Live refresh when FDE Demo Simulator or Reset runs
   useEffect(() => {
     const handleRefresh = () => {
       void loadDashboard();
@@ -207,7 +197,6 @@ export function CoqDashboardClient() {
     return () => window.removeEventListener("qa102:refresh", handleRefresh);
   }, [loadDashboard]);
 
-  // Sync Recharts palette with Tactical Dark / Light toggle
   useEffect(() => {
     const syncTheme = () => {
       setIsLightMode(document.documentElement.getAttribute("data-theme") === "light");
@@ -233,7 +222,6 @@ export function CoqDashboardClient() {
     }
   }
 
-  // Synthesize safe floorCells fallback if backend payload omits them
   const floorCells: FloorCellMetric[] = useMemo(() => {
     if (!data) return [];
     if (data.floorCells && data.floorCells.length > 0) return data.floorCells;
@@ -266,32 +254,28 @@ export function CoqDashboardClient() {
     () =>
       isLightMode
         ? {
-            grid: "#e2e8f0",
-            axisLine: "#cbd5e1",
-            tick: "#475569",
-            labelTick: "#1e293b",
-            tooltipBg: "#ffffff",
-            tooltipBorder: "#cbd5e1",
-            tooltipText: "#0f172a",
-            cursorFill: "rgba(15, 23, 42, 0.05)",
-            scrapStroke: "#e11d48",
-            scrapFill: "#e11d48",
-            reworkStroke: "#d97706",
-            reworkFill: "#f59e0b",
+            grid: "#E5E7EB",
+            axisLine: "#D8DCE3",
+            tick: "#6B7280",
+            labelTick: "#374151",
+            tooltipBg: "#FFFFFF",
+            tooltipBorder: "#D8DCE3",
+            tooltipText: "#111318",
+            cursorFill: "rgba(17, 19, 24, 0.04)",
+            scrap: "#C93237",
+            rework: "#B87B08",
           }
         : {
-            grid: "#1e293b",
-            axisLine: "#334155",
-            tick: "#94a3b8",
-            labelTick: "#cbd5e1",
-            tooltipBg: "#0b1120",
-            tooltipBorder: "#334155",
-            tooltipText: "#f1f5f9",
-            cursorFill: "rgba(148, 163, 184, 0.08)",
-            scrapStroke: "#f43f5e",
-            scrapFill: "#f43f5e",
-            reworkStroke: "#fbbf24",
-            reworkFill: "#fbbf24",
+            grid: "#1F2430",
+            axisLine: "#1F2430",
+            tick: "#6B7280",
+            labelTick: "#9CA3AF",
+            tooltipBg: "#11141B",
+            tooltipBorder: "#2A3140",
+            tooltipText: "#F3F4F6",
+            cursorFill: "rgba(255, 255, 255, 0.03)",
+            scrap: "#E5484D",
+            rework: "#E5A00D",
           },
     [isLightMode]
   );
@@ -299,11 +283,11 @@ export function CoqDashboardClient() {
   const tooltipStyle = useMemo(
     () => ({
       backgroundColor: chartPalette.tooltipBg,
-      borderRadius: "10px",
+      borderRadius: "4px",
       border: `1px solid ${chartPalette.tooltipBorder}`,
       color: chartPalette.tooltipText,
       fontSize: "12px",
-      boxShadow: "0 12px 28px -8px rgba(2, 6, 23, 0.65)",
+      fontFamily: "var(--font-mono), ui-monospace, monospace",
     }),
     [chartPalette]
   );
@@ -313,36 +297,32 @@ export function CoqDashboardClient() {
 
   return (
     <div className="space-y-6">
-      {/* Executive Header & Tactical Control Strip */}
+      {/* Terse Engineering Header & Compact Filter Strip */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2 font-mono-num text-[11px] font-semibold uppercase tracking-widest text-cyan-400">
-            <span>Executive Quality Finance</span>
-            <span className="text-[var(--border-strong)]">•</span>
-            <span className="text-[var(--text-muted)]">
-              {data?.plantConfig?.plantName ?? "Plant 04 — Precision Manufacturing"}
-            </span>
-          </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-            Cost of Quality (CoQ) Command Center
+          <p className="font-mono-num text-xs text-[var(--text-muted)]">
+            Plant 04 / Cost of Quality
+          </p>
+          <h1 className="mt-1 text-xl font-medium tracking-tight text-[var(--text-primary)] sm:text-2xl">
+            Cost of Quality Ledger
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Real-time rollup of shop-floor scrap write-offs, rework labor variance, and Critical SMS/ERP escalations into plant gross margin.
+          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+            Shop-floor scrap write-offs, rework labor variance, and realized plant gross margin.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Date Window Switcher */}
-          <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+          {/* Segmented Date Window */}
+          <div className="inline-flex h-8 overflow-hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-x divide-[var(--border-subtle)]">
             {[7, 14, 30].map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`rounded-md px-2.5 py-1 font-mono-num text-xs font-bold transition-colors cursor-pointer ${
+                className={`px-2.5 font-mono-num text-xs transition-colors duration-150 cursor-pointer ${
                   days === d
-                    ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent"
+                    ? "bg-[#E5A00D]/12 font-medium text-[#E5A00D]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {d}D
@@ -350,30 +330,26 @@ export function CoqDashboardClient() {
             ))}
           </div>
 
-          {/* Work Center Filter */}
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            <select
-              aria-label="Filter by work center"
-              value={workCenterId}
-              onChange={(e) => setWorkCenterId(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
-            >
-              <option value="ALL">All Work Centers</option>
-              {data?.workCenters.map((wc) => (
-                <option key={wc.id} value={wc.id}>
-                  {wc.code} — {wc.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Filter Selects */}
+          <select
+            aria-label="Filter by work center"
+            value={workCenterId}
+            onChange={(e) => setWorkCenterId(e.target.value)}
+            className="h-8 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none cursor-pointer"
+          >
+            <option value="ALL">All Work Centers</option>
+            {data?.workCenters.map((wc) => (
+              <option key={wc.id} value={wc.id}>
+                {wc.code} — {wc.name}
+              </option>
+            ))}
+          </select>
 
-          {/* Shift Filter */}
           <select
             aria-label="Filter by shift"
             value={shift}
             onChange={(e) => setShift(e.target.value)}
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            className="h-8 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none cursor-pointer"
           >
             <option value="ALL">All Shifts</option>
             {SHIFTS.map((s) => (
@@ -383,203 +359,151 @@ export function CoqDashboardClient() {
             ))}
           </select>
 
-          {/* Severity Filter */}
           <select
             aria-label="Filter by severity"
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            className="h-8 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none cursor-pointer"
           >
             <option value="ALL">All Severities</option>
-            <option value="CRITICAL">Critical Only</option>
-            <option value="MAJOR">Major Only</option>
-            <option value="MINOR">Minor Only</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="MAJOR">Major</option>
+            <option value="MINOR">Minor</option>
           </select>
 
-          {/* Finance & ERP Exports */}
+          {/* Quiet Monochrome Ghost Actions */}
           <a
             href={`/api/export?format=csv&days=${days}`}
             download
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-1.5 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/20"
+            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
-            <Download className="h-3.5 w-3.5" />
-            Export Finance CSV
+            <Download className="h-3.5 w-3.5 opacity-70" />
+            Export CSV
           </a>
 
           <a
             href={`/api/export?format=sap-json&days=${days}`}
             download
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/12 px-2.5 py-1.5 text-xs font-semibold text-sky-400 transition-colors hover:bg-sky-500/20"
+            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
-            <FileJson className="h-3.5 w-3.5" />
-            Export SAP JSON
+            <FileJson className="h-3.5 w-3.5 opacity-70" />
+            SAP JSON
           </a>
 
           <Link
             href="/config"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-cyan-500/45 hover:text-cyan-400"
+            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
-            <Sliders className="h-3.5 w-3.5" />
-            Tune Baselines
+            <Sliders className="h-3.5 w-3.5 opacity-70" />
+            Baselines
           </Link>
 
           <button
             type="button"
             onClick={loadDashboard}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
+            aria-label="Refresh analytics"
+            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 opacity-70 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/12 p-4 text-sm text-red-300">
+        <div className="rounded border border-[#E5484D]/45 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#F87171]">
           {error}
         </div>
       )}
 
       {!data && loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-2 lg:grid-cols-5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className="tactical-panel h-28 animate-pulse rounded-xl p-5"
-            />
+            <div key={i} className="h-24 animate-pulse p-4" />
           ))}
         </div>
       ) : null}
 
       {data && (
         <>
-          {/* Luminous KPI Strip */}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <div className="tactical-panel relative overflow-hidden rounded-xl p-5">
-              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400 via-sky-500 to-transparent" />
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Total CoQ ({data.periodDays}D)
-                </span>
-                <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/12 p-1.5 text-cyan-400">
-                  <DollarSign className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
+          {/* Unified 5-Column Architectural KPI Ledger */}
+          <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
+            <div className="px-4 py-4">
+              <p className="text-xs text-[var(--text-muted)]">
+                Total CoQ ({data.periodDays}D)
+              </p>
+              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
                 {formatCurrency(data.kpis.totalCoq)}
               </p>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Annualized:{" "}
-                <span className="font-mono-num font-semibold text-cyan-400">
-                  {formatCurrency(data.kpis.annualizedCoqRunRate, true)}/yr
-                </span>
+              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
+                {formatCurrency(data.kpis.annualizedCoqRunRate, true)}/yr run rate
               </p>
             </div>
 
-            <div className="tactical-panel relative overflow-hidden rounded-xl p-5">
-              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-rose-500 via-red-500 to-transparent" />
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Scrap Write-Offs
-                </span>
-                <div className="rounded-lg border border-rose-500/30 bg-rose-500/12 p-1.5 text-rose-400">
-                  <Trash2 className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-bold text-rose-400">
+            <div className="px-4 py-4">
+              <p className="text-xs text-[var(--text-muted)]">Scrap Write-Offs</p>
+              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[#E5484D]">
                 {formatCurrency(data.kpis.totalScrapCost)}
               </p>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {data.kpis.scrapCount}
-                </span>{" "}
-                scrapped lots (
+              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
+                {data.kpis.scrapCount} lots ·{" "}
                 {data.kpis.totalCoq > 0
                   ? Math.round((data.kpis.totalScrapCost / data.kpis.totalCoq) * 100)
                   : 0}
-                % of CoQ)
+                % of CoQ
               </p>
             </div>
 
-            <div className="tactical-panel relative overflow-hidden rounded-xl p-5">
-              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-amber-400 via-orange-400 to-transparent" />
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Rework Labor
-                </span>
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/12 p-1.5 text-amber-400">
-                  <Wrench className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-bold text-amber-400">
+            <div className="px-4 py-4">
+              <p className="text-xs text-[var(--text-muted)]">Rework Labor</p>
+              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
                 {formatCurrency(data.kpis.totalReworkLaborCost)}
               </p>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  {data.kpis.reworkCount}
-                </span>{" "}
-                rework orders (
+              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
+                {data.kpis.reworkCount} orders ·{" "}
                 {data.kpis.totalCoq > 0
                   ? Math.round((data.kpis.totalReworkLaborCost / data.kpis.totalCoq) * 100)
                   : 0}
-                % of CoQ)
+                % of CoQ
               </p>
             </div>
 
-            <div className="tactical-panel relative overflow-hidden rounded-xl p-5">
-              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-red-500 via-rose-500 to-transparent" />
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Critical / Line-Stops
-                </span>
-                <div className="rounded-lg border border-red-500/35 bg-red-500/15 p-1.5 text-red-400">
-                  <AlertOctagon className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="mt-2 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
+            <div className="px-4 py-4">
+              <p className="text-xs text-[var(--text-muted)]">Critical / Line Stops</p>
+              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
                 {data.kpis.criticalCount}
                 <span className="ml-1.5 text-sm font-normal text-[var(--text-muted)]">
-                  / {data.kpis.totalDefects} NCRs
+                  / {data.kpis.totalDefects}
                 </span>
               </p>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                <span className="font-mono-num font-semibold text-red-400">
-                  {data.kpis.lineStopCount}
+              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
+                <span className={data.kpis.lineStopCount > 0 ? "text-[#E5484D]" : ""}>
+                  {data.kpis.lineStopCount} stops
                 </span>{" "}
-                line stops • {formatNumber(data.kpis.totalUnitsAffected)} pcs
+                · {formatNumber(data.kpis.totalUnitsAffected)} pcs
               </p>
             </div>
 
             <Link
               href="/disposition"
-              className="tactical-panel group relative overflow-hidden rounded-xl p-5 transition-all hover:border-sky-500/50"
+              className="group col-span-2 lg:col-span-1 px-4 py-4 transition-colors duration-150 hover:bg-[var(--bg-surface-elevated)]"
             >
-              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-sky-400 via-indigo-400 to-transparent" />
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Pending MRB Queue
-                </span>
-                <div className="rounded-lg border border-sky-500/30 bg-sky-500/12 p-1.5 text-sky-400 group-hover:bg-sky-500/20">
-                  <Clock className="h-4 w-4" />
-                </div>
+                <span className="text-xs text-[var(--text-muted)]">Pending MRB</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[var(--text-muted)] transition-colors duration-150 group-hover:text-[#E5A00D]" />
               </div>
-              <div className="mt-2 flex items-baseline justify-between">
-                <p className="font-mono-num text-2xl font-bold text-[var(--text-primary)]">
-                  {data.kpis.pendingCount}
-                </p>
-                <span className="inline-flex items-center text-xs font-semibold text-sky-400 group-hover:underline">
-                  Review <ArrowUpRight className="h-3.5 w-3.5" />
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                At-risk exposure:{" "}
-                <span className="font-mono-num font-semibold text-amber-400">
+              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
+                {data.kpis.pendingCount}
+              </p>
+              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
+                Exposure{" "}
+                <span className="text-[#E5A00D]">
                   {formatCurrency(data.kpis.pendingMaterialExposure)}
                 </span>
               </p>
             </Link>
-          </div>
+          </section>
 
           {/* Live Plant 04 Spatial Floor Map */}
           <PlantFloorMap
@@ -589,97 +513,95 @@ export function CoqDashboardClient() {
             periodDays={data.periodDays}
           />
 
-          {/* Executive P&L Impact Rollup + Daily CoQ Trend Chart */}
+          {/* Executive P&L Margin Statement + Daily CoQ Trend */}
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* P&L Financial Impact Statement */}
-            <div className="tactical-panel lg:col-span-5 rounded-xl flex flex-col">
-              <div className="border-b border-[var(--border-subtle)] px-5 py-4 flex items-center justify-between gap-2">
+            {/* P&L Statement */}
+            <section className="lg:col-span-5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
                 <div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
-                    P&amp;L Gross Margin Impact
+                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                    P&amp;L Margin Impact
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {data.periodDays}-day manufacturing profit &amp; loss variance statement
+                    {data.periodDays}-day realized gross margin variance
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-400 font-mono-num">
-                  <TrendingDown className="h-3.5 w-3.5" />-{data.pnl.marginErosionBps} bps
+                <span className="shrink-0 rounded-[3px] border border-[#E5484D]/45 bg-[#E5484D]/10 px-2 py-0.5 font-mono-num text-xs font-medium text-[#F87171]">
+                  -{data.pnl.marginErosionBps} bps
                 </span>
               </div>
 
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div className="divide-y divide-[var(--border-subtle)] text-sm">
+              <div className="flex-1 flex flex-col justify-between">
+                <div className="divide-y divide-[var(--border-subtle)] px-4 text-xs">
                   <div className="flex items-center justify-between py-2.5">
-                    <span className="font-medium text-[var(--text-secondary)]">
-                      Period Shipped Plant Revenue
+                    <span className="text-[var(--text-secondary)]">
+                      Period Shipped Revenue
                     </span>
-                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                    <span className="font-mono-num text-[var(--text-primary)]">
                       {formatCurrency(data.pnl.periodRevenue)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
                     <span className="text-[var(--text-muted)]">
-                      Less: Standard Manufacturing COGS ({cogsPct}%)
+                      Standard COGS ({cogsPct}%)
                     </span>
                     <span className="font-mono-num text-[var(--text-secondary)]">
                       ({formatCurrency(data.pnl.standardCogs)})
                     </span>
                   </div>
-                  <div className="flex items-center justify-between py-2.5 bg-[var(--bg-recessed)] px-2.5 -mx-2.5 rounded-md">
-                    <span className="font-semibold text-[var(--text-primary)]">
+                  <div className="flex items-center justify-between py-2.5 bg-[var(--bg-recessed)] -mx-4 px-4">
+                    <span className="font-medium text-[var(--text-primary)]">
                       Standard Gross Profit ({data.pnl.standardGrossMarginPct.toFixed(2)}%)
                     </span>
-                    <span className="font-mono-num font-bold text-[var(--text-primary)]">
+                    <span className="font-mono-num font-medium text-[var(--text-primary)]">
                       {formatCurrency(data.pnl.standardGrossProfit)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-rose-400 font-medium">
-                      <span className="h-2 w-2 rounded-full bg-rose-500" />
-                      Less: Direct Scrap Material Write-Offs
+                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />
+                      Direct Scrap Material Write-Offs
                     </span>
-                    <span className="font-mono-num font-semibold text-rose-400">
+                    <span className="font-mono-num text-[#E5484D]">
                       ({formatCurrency(data.pnl.scrapMaterialWriteOff)})
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-amber-400 font-medium">
-                      <span className="h-2 w-2 rounded-full bg-amber-400" />
-                      Less: Rework &amp; MRB Labor Variance
+                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#E5A00D]" />
+                      Rework &amp; MRB Labor Variance
                     </span>
-                    <span className="font-mono-num font-semibold text-amber-400">
+                    <span className="font-mono-num text-[#E5A00D]">
                       ({formatCurrency(data.pnl.reworkLaborVariance)})
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pt-3.5 pb-1">
+                  <div className="flex items-center justify-between py-3">
                     <div>
-                      <p className="font-bold text-[var(--text-primary)]">
+                      <p className="text-sm font-medium text-[var(--text-primary)]">
                         Net Realized Gross Profit
                       </p>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Net Margin: {data.pnl.netGrossMarginPct.toFixed(2)}% (CoQ ={" "}
-                        {data.pnl.coqPctOfRevenue.toFixed(2)}% of Rev)
+                      <p className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        Net {data.pnl.netGrossMarginPct.toFixed(2)}% · CoQ{" "}
+                        {data.pnl.coqPctOfRevenue.toFixed(2)}% of rev
                       </p>
                     </div>
-                    <span className="font-mono-num text-lg font-bold text-emerald-400">
+                    <span className="font-mono-num text-base font-medium text-[var(--text-primary)]">
                       {formatCurrency(data.pnl.netGrossProfit)}
                     </span>
                   </div>
                 </div>
 
-                {/* Margin Visual Split Bar */}
-                <div className="tactical-recessed rounded-lg p-3">
-                  <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="font-semibold text-[var(--text-secondary)]">
-                      CoQ Cost Split (Scrap vs. Rework)
-                    </span>
-                    <span className="font-mono-num font-bold text-[var(--text-primary)]">
+                {/* Flat Split Bar — Separated by 1px Rule, Zero Nested Card */}
+                <div className="border-t border-[var(--border-subtle)] px-4 py-3">
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="text-[var(--text-muted)]">Scrap vs. Rework Split</span>
+                    <span className="font-mono-num text-[var(--text-primary)]">
                       {formatCurrency(data.pnl.totalCoqImpact)}
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/80 flex">
+                  <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-[var(--border-subtle)] flex">
                     <div
-                      className="bg-rose-500 transition-all"
+                      className="bg-[#E5484D]"
                       style={{
                         width: `${
                           data.pnl.totalCoqImpact > 0
@@ -689,7 +611,7 @@ export function CoqDashboardClient() {
                       }}
                     />
                     <div
-                      className="bg-amber-400 transition-all"
+                      className="bg-[#E5A00D]"
                       style={{
                         width: `${
                           data.pnl.totalCoqImpact > 0
@@ -701,40 +623,40 @@ export function CoqDashboardClient() {
                   </div>
                   <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                     <span className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-xs bg-rose-500" />
-                      Scrap Material
+                      <span className="h-1.5 w-1.5 bg-[#E5484D]" />
+                      Scrap
                     </span>
                     <Link
                       href="/config"
-                      className="font-semibold text-cyan-400 hover:underline"
+                      className="text-[var(--text-secondary)] hover:text-[#E5A00D] transition-colors duration-150"
                     >
-                      Edit P&amp;L Baselines →
+                      Edit baselines →
                     </Link>
                     <span className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-xs bg-amber-400" />
-                      Rework Labor
+                      <span className="h-1.5 w-1.5 bg-[#E5A00D]" />
+                      Rework
                     </span>
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Daily CoQ Trend AreaChart */}
-            <div className="tactical-panel lg:col-span-7 rounded-xl">
-              <div className="border-b border-[var(--border-subtle)] px-5 py-4 flex items-center justify-between">
+            {/* Daily CoQ Trend Chart */}
+            <section className="lg:col-span-7 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
                 <div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
+                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
                     Daily Cost of Quality Trend
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Daily scrap material &amp; rework labor impact over the last {data.periodDays} days
+                    Scrap material and rework labor over {data.periodDays} days
                   </p>
                 </div>
-                <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2 py-0.5 text-xs font-mono-num text-[var(--text-muted)]">
-                  USD ($)
+                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                  USD
                 </span>
               </div>
-              <div className="p-5 h-[335px]">
+              <div className="p-4 h-[335px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={data.charts.dailyTrend.map((d) => ({
@@ -743,102 +665,105 @@ export function CoqDashboardClient() {
                     }))}
                     margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
                   >
-                    <defs>
-                      <linearGradient id="scrapGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.42} />
-                        <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.02} />
-                      </linearGradient>
-                      <linearGradient id="reworkGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#fbbf24" stopOpacity={0.38} />
-                        <stop offset="95%" stopColor="#fbbf24" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
                     <CartesianGrid
-                      strokeDasharray="3 3"
                       stroke={chartPalette.grid}
                       vertical={false}
                     />
                     <XAxis
                       dataKey="day"
-                      tick={{ fontSize: 11, fill: chartPalette.tick }}
+                      tick={{
+                        fontSize: 11,
+                        fill: chartPalette.tick,
+                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      }}
                       tickLine={false}
                       axisLine={{ stroke: chartPalette.axisLine }}
-                      minTickGap={20}
+                      minTickGap={24}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: chartPalette.tick }}
+                      tick={{
+                        fontSize: 11,
+                        fill: chartPalette.tick,
+                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      }}
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={(v) => `$${v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v}`}
+                      tickFormatter={(v) =>
+                        `$${v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v}`
+                      }
                     />
                     <Tooltip
                       formatter={(value) => formatCurrency(Number(value))}
                       contentStyle={tooltipStyle}
                       itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick, fontWeight: 600, marginBottom: 4 }}
+                      labelStyle={{ color: chartPalette.tick, marginBottom: 4 }}
                     />
                     <Legend
-                      wrapperStyle={{ fontSize: "12px", color: chartPalette.tick }}
+                      wrapperStyle={{ fontSize: "11px", color: chartPalette.tick }}
                     />
                     <Area
                       type="monotone"
                       dataKey="scrapCost"
-                      name="Scrap Material ($)"
+                      name="Scrap Material"
                       stackId="1"
-                      stroke={chartPalette.scrapStroke}
-                      strokeWidth={2}
-                      fill="url(#scrapGrad)"
+                      stroke={chartPalette.scrap}
+                      strokeWidth={1.5}
+                      fill={chartPalette.scrap}
+                      fillOpacity={0.12}
                     />
                     <Area
                       type="monotone"
                       dataKey="reworkCost"
-                      name="Rework Labor ($)"
+                      name="Rework Labor"
                       stackId="1"
-                      stroke={chartPalette.reworkStroke}
-                      strokeWidth={2}
-                      fill="url(#reworkGrad)"
+                      stroke={chartPalette.rework}
+                      strokeWidth={1.5}
+                      fill={chartPalette.rework}
+                      fillOpacity={0.12}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </section>
           </div>
 
           {/* 3-Column Breakdown Charts */}
           <div className="grid gap-6 lg:grid-cols-3">
             {/* By Defect Type */}
-            <div className="tactical-panel rounded-xl">
-              <div className="border-b border-[var(--border-subtle)] px-5 py-4">
-                <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  CoQ by Defect Type
+            <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="border-b border-[var(--border-subtle)] px-4 py-3">
+                <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  CoQ by Defect Mode
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Pareto financial impact across root defect modes
+                  Pareto financial impact
                 </p>
               </div>
-              <div className="p-4 h-[300px]">
+              <div className="p-4 h-[290px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.charts.byDefectType}
                     layout="vertical"
-                    margin={{ top: 4, right: 16, left: 10, bottom: 4 }}
+                    margin={{ top: 4, right: 14, left: 8, bottom: 4 }}
                   >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={chartPalette.grid}
-                      horizontal={false}
-                    />
+                    <CartesianGrid stroke={chartPalette.grid} horizontal={false} />
                     <XAxis
                       type="number"
-                      tick={{ fontSize: 11, fill: chartPalette.tick }}
+                      tick={{
+                        fontSize: 11,
+                        fill: chartPalette.tick,
+                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      }}
                       tickLine={false}
                       axisLine={{ stroke: chartPalette.axisLine }}
-                      tickFormatter={(v) => `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`}
+                      tickFormatter={(v) =>
+                        `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                      }
                     />
                     <YAxis
                       type="category"
                       dataKey="label"
-                      width={108}
+                      width={106}
                       tick={{ fontSize: 11, fill: chartPalette.labelTick }}
                       tickLine={false}
                       axisLine={false}
@@ -848,67 +773,72 @@ export function CoqDashboardClient() {
                       formatter={(value) => formatCurrency(Number(value))}
                       contentStyle={tooltipStyle}
                       itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick, fontWeight: 600 }}
+                      labelStyle={{ color: chartPalette.tick }}
                     />
                     <Bar
                       dataKey="scrapCost"
-                      name="Scrap ($)"
+                      name="Scrap"
                       stackId="a"
-                      fill={chartPalette.scrapFill}
+                      fill={chartPalette.scrap}
                     />
                     <Bar
                       dataKey="reworkCost"
-                      name="Rework ($)"
+                      name="Rework"
                       stackId="a"
-                      fill={chartPalette.reworkFill}
-                      radius={[0, 4, 4, 0]}
+                      fill={chartPalette.rework}
+                      radius={[0, 2, 2, 0]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </section>
 
             {/* By Work Center */}
-            <div className="tactical-panel rounded-xl">
-              <div className="border-b border-[var(--border-subtle)] px-5 py-4 flex items-center justify-between">
+            <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
                 <div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
+                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
                     CoQ by Work Center
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Scrap &amp; rework cost by production cell
+                    Production cell breakdown
                   </p>
                 </div>
                 <Link
                   href="/qr"
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:border-cyan-500/40 hover:text-cyan-400 transition-colors"
+                  className="font-mono-num text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150"
                 >
-                  <QrCode className="h-3.5 w-3.5" />
-                  QRs
+                  QR Codes →
                 </Link>
               </div>
-              <div className="p-4 h-[300px]">
+              <div className="p-4 h-[290px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.charts.byWorkCenter}
                     margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
                   >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={chartPalette.grid}
-                      vertical={false}
-                    />
+                    <CartesianGrid stroke={chartPalette.grid} vertical={false} />
                     <XAxis
                       dataKey="code"
-                      tick={{ fontSize: 11, fill: chartPalette.labelTick, fontWeight: 600 }}
+                      tick={{
+                        fontSize: 11,
+                        fill: chartPalette.labelTick,
+                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      }}
                       tickLine={false}
                       axisLine={{ stroke: chartPalette.axisLine }}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: chartPalette.tick }}
+                      tick={{
+                        fontSize: 11,
+                        fill: chartPalette.tick,
+                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      }}
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={(v) => `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`}
+                      tickFormatter={(v) =>
+                        `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                      }
                     />
                     <Tooltip
                       cursor={{ fill: chartPalette.cursorFill }}
@@ -919,138 +849,144 @@ export function CoqDashboardClient() {
                       }}
                       contentStyle={tooltipStyle}
                       itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick, fontWeight: 600 }}
+                      labelStyle={{ color: chartPalette.tick }}
                     />
                     <Bar
                       dataKey="scrapCost"
-                      name="Scrap ($)"
+                      name="Scrap"
                       stackId="a"
-                      fill={chartPalette.scrapFill}
+                      fill={chartPalette.scrap}
                     />
                     <Bar
                       dataKey="reworkCost"
-                      name="Rework ($)"
+                      name="Rework"
                       stackId="a"
-                      fill={chartPalette.reworkFill}
-                      radius={[4, 4, 0, 0]}
+                      fill={chartPalette.rework}
+                      radius={[2, 2, 0, 0]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </section>
 
-            {/* By Shift */}
-            <div className="tactical-panel rounded-xl">
-              <div className="border-b border-[var(--border-subtle)] px-5 py-4">
-                <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  CoQ by Operating Shift
+            {/* By Operating Shift */}
+            <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="border-b border-[var(--border-subtle)] px-4 py-3">
+                <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  CoQ by Shift
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Day vs. Swing vs. Night shift cost &amp; quality variance
+                  Day, Swing, and Night variance
                 </p>
               </div>
-              <div className="p-4 h-[300px]">
+              <div className="p-4 h-[290px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.charts.byShift}
                     margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
                   >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={chartPalette.grid}
-                      vertical={false}
-                    />
+                    <CartesianGrid stroke={chartPalette.grid} vertical={false} />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 11, fill: chartPalette.labelTick, fontWeight: 600 }}
+                      tick={{
+                        fontSize: 11,
+                        fill: chartPalette.labelTick,
+                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      }}
                       tickLine={false}
                       axisLine={{ stroke: chartPalette.axisLine }}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: chartPalette.tick }}
+                      tick={{
+                        fontSize: 11,
+                        fill: chartPalette.tick,
+                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      }}
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={(v) => `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`}
+                      tickFormatter={(v) =>
+                        `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                      }
                     />
                     <Tooltip
                       cursor={{ fill: chartPalette.cursorFill }}
                       formatter={(value) => formatCurrency(Number(value))}
                       contentStyle={tooltipStyle}
                       itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick, fontWeight: 600 }}
+                      labelStyle={{ color: chartPalette.tick }}
                     />
                     <Legend
-                      wrapperStyle={{ fontSize: "12px", color: chartPalette.tick }}
+                      wrapperStyle={{ fontSize: "11px", color: chartPalette.tick }}
                     />
                     <Bar
                       dataKey="scrapCost"
-                      name="Scrap ($)"
-                      fill={chartPalette.scrapFill}
-                      radius={[4, 4, 0, 0]}
+                      name="Scrap"
+                      fill={chartPalette.scrap}
+                      radius={[2, 2, 0, 0]}
                     />
                     <Bar
                       dataKey="reworkCost"
-                      name="Rework ($)"
-                      fill={chartPalette.reworkFill}
-                      radius={[4, 4, 0, 0]}
+                      name="Rework"
+                      fill={chartPalette.rework}
+                      radius={[2, 2, 0, 0]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* Bottom Row: Top Costly Parts + Live Twilio SMS Escalation Feed */}
+          {/* Bottom Row: Highest-Impact Parts + Critical SMS Escalations */}
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Top Costly Parts */}
-            <div className="tactical-panel lg:col-span-6 rounded-xl overflow-hidden">
-              <div className="border-b border-[var(--border-subtle)] px-5 py-4 flex items-center justify-between">
+            <section className="lg:col-span-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
                 <div>
-                  <h2 className="text-base font-bold text-[var(--text-primary)]">
+                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
                     Highest-Impact Part Numbers
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Top SKUs driving scrap &amp; rework P&amp;L loss
+                    Top SKUs by scrap and rework loss
                   </p>
                 </div>
                 <Link
                   href="/disposition"
-                  className="text-xs font-semibold text-cyan-400 hover:underline"
+                  className="text-xs text-[var(--text-secondary)] hover:text-[#E5A00D] transition-colors duration-150"
                 >
-                  Open MRB Queue →
+                  MRB Queue →
                 </Link>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-[var(--bg-recessed)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)] font-mono-num text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     <tr>
-                      <th className="px-5 py-3">Part Number</th>
-                      <th className="px-3 py-3 text-right">NCRs</th>
-                      <th className="px-3 py-3 text-right">Units</th>
-                      <th className="px-5 py-3 text-right">Total CoQ</th>
+                      <th className="px-4 py-2.5 font-medium">Part Number</th>
+                      <th className="px-3 py-2.5 text-right font-medium">NCRs</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Units</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Total CoQ</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
                     {data.topCostlyParts.map((part) => (
                       <tr
                         key={part.partNumber}
-                        className="hover:bg-[var(--bg-surface-elevated)] transition-colors"
+                        className="hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                       >
-                        <td className="px-5 py-3">
-                          <p className="font-mono-num text-xs font-bold text-[var(--text-primary)]">
+                        <td className="px-4 py-2.5">
+                          <p className="font-mono-num font-medium text-[var(--text-primary)]">
                             {part.partNumber}
                           </p>
-                          <p className="text-xs text-[var(--text-muted)] truncate max-w-[240px]">
-                            {part.name} • {part.customer}
+                          <p className="text-[11px] text-[var(--text-muted)] truncate max-w-[240px]">
+                            {part.name} · {part.customer}
                           </p>
                         </td>
-                        <td className="px-3 py-3 text-right font-mono-num text-xs text-[var(--text-secondary)]">
+                        <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-secondary)]">
                           {part.count}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono-num text-xs text-[var(--text-secondary)]">
+                        <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-secondary)]">
                           {part.units}
                         </td>
-                        <td className="px-5 py-3 text-right font-mono-num text-xs font-bold text-rose-400">
+                        <td className="px-4 py-2.5 text-right font-mono-num font-medium text-[#E5484D]">
                           {formatCurrency(part.totalCost)}
                         </td>
                       </tr>
@@ -1059,36 +995,31 @@ export function CoqDashboardClient() {
                       <tr>
                         <td
                           colSpan={4}
-                          className="px-5 py-8 text-center text-xs text-[var(--text-muted)]"
+                          className="px-4 py-8 text-center text-xs text-[var(--text-muted)]"
                         >
-                          No defect records match the current filter selection.
+                          No defect records match the current filter.
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
 
-            {/* Live Twilio SMS Escalation Feed */}
-            <div className="tactical-panel lg:col-span-6 rounded-xl overflow-hidden flex flex-col">
-              <div className="border-b border-[var(--border-subtle)] px-5 py-4 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="rounded-lg border border-red-500/35 bg-red-500/15 p-1.5 text-red-400">
-                    <BellRing className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-[var(--text-primary)]">
-                      Critical SMS / Twilio Escalation Feed
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      Automated shift-lead paging for Critical defects (Score ≥ {criticalThreshold})
-                    </p>
-                  </div>
+            {/* Live Twilio SMS Escalations */}
+            <section className="lg:col-span-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+                <div>
+                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                    Critical SMS Escalations
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Automated Twilio shift-lead paging (Score ≥ {criticalThreshold})
+                  </p>
                 </div>
                 <Link
                   href="/alerts"
-                  className="text-xs font-semibold text-cyan-400 hover:underline"
+                  className="text-xs text-[var(--text-secondary)] hover:text-[#E5A00D] transition-colors duration-150"
                 >
                   SMS &amp; ERP Hub →
                 </Link>
@@ -1097,14 +1028,14 @@ export function CoqDashboardClient() {
                 {data.recentAlerts.slice(0, 6).map((alert) => (
                   <div
                     key={alert.id}
-                    className="px-5 py-3.5 hover:bg-[var(--bg-surface-elevated)] transition-colors"
+                    className="px-4 py-3 hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/disposition?ticket=${encodeURIComponent(alert.defectLog.ticketNumber)}`}
-                            className="font-mono-num text-xs font-bold text-[var(--text-primary)] hover:text-cyan-400 hover:underline"
+                            className="font-mono-num text-xs font-medium text-[var(--text-primary)] hover:text-[#E5A00D]"
                           >
                             {alert.defectLog.ticketNumber}
                           </Link>
@@ -1112,29 +1043,25 @@ export function CoqDashboardClient() {
                             severity="CRITICAL"
                             score={alert.defectLog.severityScore}
                           />
-                          <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[var(--text-secondary)]">
+                          <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                             {alert.defectLog.workCenter.code}
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                          SMS to{" "}
-                          <span className="font-semibold text-[var(--text-primary)]">
-                            {alert.recipientName}
-                          </span>{" "}
+                          {alert.recipientName}{" "}
                           <span className="font-mono-num text-[var(--text-muted)]">
-                            ({alert.recipientPhone})
+                            {alert.recipientPhone}
                           </span>
                         </p>
                         <p className="mt-0.5 font-mono-num text-[11px] text-[var(--text-muted)]">
-                          SID: {alert.messageSid.slice(0, 18)}… •{" "}
-                          {formatShortDate(alert.createdAt)}
+                          {alert.messageSid.slice(0, 18)}… · {formatShortDate(alert.createdAt)}
                         </p>
                       </div>
 
                       <div className="shrink-0">
                         {alert.acknowledgedAt ? (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-400">
-                            <CheckCircle2 className="h-3 w-3" />
+                          <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#30A46C]/40 bg-[#30A46C]/10 px-2 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#30A46C]">
+                            <Check className="h-3 w-3" />
                             Ack
                           </span>
                         ) : (
@@ -1144,7 +1071,7 @@ export function CoqDashboardClient() {
                             onClick={() =>
                               handleAcknowledge(alert.id, alert.recipientName)
                             }
-                            className="rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
+                            className="rounded-[3px] border border-[#E5484D]/45 bg-[#E5484D]/10 px-2 py-1 text-[11px] font-medium text-[#F87171] transition-colors duration-150 hover:bg-[#E5484D]/20 disabled:opacity-50 cursor-pointer"
                           >
                             {ackingId === alert.id ? "…" : "Acknowledge"}
                           </button>
@@ -1154,12 +1081,12 @@ export function CoqDashboardClient() {
                   </div>
                 ))}
                 {data.recentAlerts.length === 0 && (
-                  <div className="px-5 py-8 text-center text-xs text-[var(--text-muted)]">
-                    No critical SMS escalations recorded yet.
+                  <div className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                    No critical SMS escalations recorded.
                   </div>
                 )}
               </div>
-            </div>
+            </section>
           </div>
         </>
       )}
