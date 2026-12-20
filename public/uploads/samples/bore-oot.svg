@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <rect width="640" height="420" fill="#1e293b"/>
+  <rect x="24" y="24" width="592" height="372" rx="12" fill="#334155" stroke="#475569" stroke-width="2"/>
+  <rect x="110" y="75" width="420" height="270" rx="10" fill="#94a3b8" stroke="#cbd5e1" stroke-width="3"/>
+  <circle cx="320" cy="210" r="82" fill="#1e293b" stroke="#e2e8f0" stroke-width="4"/>
+  <circle cx="320" cy="210" r="86" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="10 6"/>
+  <line x1="210" y1="210" x2="430" y2="210" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="320" y1="100" x2="320" y2="320" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="42" y="42" width="230" height="36" rx="6" fill="#0f172a" fill-opacity="0.88"/>
+  <text x="56" y="65" font-family="monospace" font-size="14" fill="#f8fafc">CMM BORE CHECK: +0.18mm OOT</text>
+  <rect x="372" y="340" width="224" height="36" rx="6" fill="#dc2626" fill-opacity="0.92"/>
+  <text x="386" y="363" font-family="monospace" font-size="13" font-weight="bold" fill="#ffffff">SPEC: 42.00 ±0.05mm | FAIL</text>
+</svg>

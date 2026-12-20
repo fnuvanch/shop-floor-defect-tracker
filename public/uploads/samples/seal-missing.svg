@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <rect width="640" height="420" fill="#1e293b"/>
+  <rect x="24" y="24" width="592" height="372" rx="12" fill="#334155" stroke="#475569" stroke-width="2"/>
+  <rect x="120" y="95" width="400" height="230" rx="14" fill="#94a3b8" stroke="#e2e8f0" stroke-width="3"/>
+  <circle cx="220" cy="210" r="46" fill="#0f172a" stroke="#10b981" stroke-width="8"/>
+  <circle cx="420" cy="210" r="46" fill="#0f172a" stroke="#ef4444" stroke-width="4" stroke-dasharray="8 6"/>
+  <text x="192" y="278" font-family="monospace" font-size="13" font-weight="bold" fill="#0f172a">PORT A: OK</text>
+  <text x="366" y="278" font-family="monospace" font-size="13" font-weight="bold" fill="#991b1b">PORT B: NO SEAL</text>
+  <rect x="42" y="42" width="278" height="36" rx="6" fill="#0f172a" fill-opacity="0.9"/>
+  <text x="56" y="65" font-family="monospace" font-size="14" fill="#f8fafc">VISION CAM #2: MISSING O-RING</text>
+  <rect x="390" y="340" width="206" height="36" rx="6" fill="#d97706"/>
+  <text x="404" y="363" font-family="monospace" font-size="13" font-weight="bold" fill="#ffffff">ASSEMBLY AUDIT REJECT</text>
+</svg>

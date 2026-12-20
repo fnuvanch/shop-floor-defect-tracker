@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js
+.next/
+out/
+
+# Database
+prisma/dev.db
+prisma/dev.db-journal
+prisma/*.db
+prisma/*.db-*
+
+# User uploaded shop floor photos (keep samples directory)
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/samples/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Debug & OS
+npm-debug.log*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

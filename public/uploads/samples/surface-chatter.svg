@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <rect width="640" height="420" fill="#1e293b"/>
+  <rect x="24" y="24" width="592" height="372" rx="12" fill="#334155" stroke="#475569" stroke-width="2"/>
+  <rect x="85" y="100" width="470" height="220" rx="8" fill="#cbd5e1" stroke="#e2e8f0" stroke-width="3"/>
+  <g stroke="#64748b" stroke-width="2" opacity="0.65">
+    <path d="M120 110 Q140 210 120 310"/>
+    <path d="M150 110 Q170 210 150 310"/>
+    <path d="M180 110 Q200 210 180 310"/>
+    <path d="M210 110 Q230 210 210 310"/>
+    <path d="M240 110 Q260 210 240 310"/>
+    <path d="M270 110 Q290 210 270 310"/>
+    <path d="M300 110 Q320 210 300 310"/>
+    <path d="M330 110 Q350 210 330 310"/>
+  </g>
+  <rect x="195" y="135" width="165" height="150" rx="6" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="10 5"/>
+  <rect x="42" y="42" width="280" height="36" rx="6" fill="#0f172a" fill-opacity="0.9"/>
+  <text x="56" y="65" font-family="monospace" font-size="14" fill="#fde68a">PROFILOMETER: Ra 3.4um CHATTER</text>
+  <rect x="415" y="340" width="181" height="36" rx="6" fill="#d97706"/>
+  <text x="429" y="363" font-family="monospace" font-size="13" font-weight="bold" fill="#ffffff">LIMIT: Ra ≤ 1.6um</text>
+</svg>

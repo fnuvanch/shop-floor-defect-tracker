@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <rect width="640" height="420" fill="#0f172a"/>
+  <rect x="24" y="24" width="592" height="372" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+  <polygon points="90,320 220,100 540,100 470,320" fill="#64748b" stroke="#cbd5e1" stroke-width="3"/>
+  <path d="M235 120 L295 178 L272 208 L342 268 L322 308" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="305" cy="215" r="76" fill="none" stroke="#f87171" stroke-width="3" stroke-dasharray="8 6"/>
+  <rect x="42" y="42" width="265" height="36" rx="6" fill="#0f172a" fill-opacity="0.9"/>
+  <text x="56" y="65" font-family="monospace" font-size="14" fill="#fca5a5">DYE PENETRANT: WELD FRACTURE</text>
+  <rect x="382" y="340" width="214" height="36" rx="6" fill="#dc2626"/>
+  <text x="396" y="363" font-family="monospace" font-size="13" font-weight="bold" fill="#ffffff">CRITICAL STRUCTURAL DEFECT</text>
+</svg>

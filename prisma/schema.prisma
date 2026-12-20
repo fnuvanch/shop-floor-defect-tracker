@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model WorkCenter {
+  id              String      @id @default(cuid())
+  slug            String      @unique // e.g., "workcenter-4"
+  code            String      @unique // e.g., "WC-04"
+  name            String      // e.g., "CNC Milling Cell 4"
+  department      String      // e.g., "Precision Machining"
+  hourlyLaborRate Float       // e.g., 85.0 ($/hr fully burdened)
+  shiftLeadName   String      // e.g., "Marcus Vance"
+  shiftLeadPhone  String      // e.g., "+15550148821"
+  active          Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  defects         DefectLog[]
+}
+
+model Part {
+  id                    String      @id @default(cuid())
+  partNumber            String      @unique // e.g., "PN-4820-AL"
+  name                  String      // e.g., "Hydraulic Manifold Block"
+  customer              String      // e.g., "Apex Heavy Equipment"
+  unitMaterialCost      Float       // Material cost per unit ($)
+  standardReworkMinutes Int         // Default rework minutes per unit
+  criticalToSafety      Boolean     @default(false)
+  createdAt             DateTime    @default(now())
+  defects               DefectLog[]
+}
+
+model DefectLog {
+  id                   String        @id @default(cuid())
+  ticketNumber         String        @unique // e.g., "NCR-2026-0142"
+  lotNumber            String        // e.g., "LOT-261218-A"
+  workCenterId         String
+  workCenter           WorkCenter    @relation(fields: [workCenterId], references: [id])
+  partId               String
+  part                 Part          @relation(fields: [partId], references: [id])
+  operatorName         String        // Operator name or badge ID
+  shift                String        // SHIFT_1 | SHIFT_2 | SHIFT_3
+  defectType           String        // DIMENSIONAL | SURFACE_FINISH | STRUCTURAL_CRACK | ASSEMBLY_MISSING | CONTAMINATION | FUNCTIONAL_FAIL | COSMETIC | PACKAGING
+  quantityAffected     Int
+  measurementDeviation String?       // Optional tolerance reading e.g. "+0.18mm OOT"
+  safetyImpact         Boolean       @default(false)
+  lineStopRequired     Boolean       @default(false)
+  notes                String
+  photoUrl             String?
+
+  // Backend Severity-Scoring Engine outputs
+  severityScore        Int           // 0 - 100
+  severity             String        // MINOR | MAJOR | CRITICAL
+  severityRationale    String        // JSON array of scoring factors
+
+  // MRB Disposition Workflow & Cost Impact
+  dispositionStatus    String        @default("PENDING") // PENDING | SCRAP | REWORK | USE_AS_IS
+  dispositionBy        String?
+  dispositionAt        DateTime?
+  dispositionNotes     String?
+  reworkMinutes        Int           @default(0)
+  scrapMaterialCost    Float         @default(0)
+  reworkLaborCost      Float         @default(0)
+  totalCostImpact      Float         @default(0)
+
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  smsAlerts            SmsAlertLog[]
+
+  @@index([createdAt])
+  @@index([workCenterId])
+  @@index([shift])
+  @@index([severity])
+  @@index([dispositionStatus])
+  @@index([defectType])
+}
+
+model SmsAlertLog {
+  id             String    @id @default(cuid())
+  defectLogId    String
+  defectLog      DefectLog @relation(fields: [defectLogId], references: [id], onDelete: Cascade)
+  recipientName  String
+  recipientPhone String
+  provider       String    @default("TWILIO_SIMULATED") // TWILIO_SIMULATED | TWILIO_LIVE
+  messageSid     String    @unique
+  messageBody    String
+  status         String    @default("DELIVERED") // DELIVERED | QUEUED | FAILED
+  acknowledgedBy String?
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([defectLogId])
+}
