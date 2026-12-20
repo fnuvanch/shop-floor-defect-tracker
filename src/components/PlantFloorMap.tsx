@@ -68,23 +68,16 @@ export function PlantFloorMap({
 
   const selectedCell = floorCells.find((c) => c.workCenterId === selectedWorkCenterId);
 
-  function renderCellRow(cell: FloorCellMetric) {
+  function renderCellCard(cell: FloorCellMetric) {
     const isSelected = selectedWorkCenterId === cell.workCenterId;
     const isDimmed = selectedWorkCenterId !== "ALL" && !isSelected;
 
-    const railClass =
-      cell.healthStatus === "LINE_STOP"
-        ? "border-l-2 border-l-[#E5484D]"
-        : cell.healthStatus === "ELEVATED"
-          ? "border-l-2 border-l-[#E5A00D]"
-          : "border-l-2 border-l-transparent";
-
     const fpyClass =
       cell.firstPassYieldPct < 93
-        ? "text-[#E5484D]"
+        ? "text-rose-700"
         : cell.firstPassYieldPct < 97
-          ? "text-[#E5A00D]"
-          : "text-[var(--text-primary)]";
+          ? "text-amber-700"
+          : "text-slate-900";
 
     const handleToggle = () => {
       onSelectWorkCenter(isSelected ? "ALL" : cell.workCenterId);
@@ -103,96 +96,94 @@ export function PlantFloorMap({
           }
         }}
         aria-pressed={isSelected}
-        className={`relative px-4 py-3.5 transition-colors duration-150 cursor-pointer select-none focus:outline-none focus-visible:bg-[var(--bg-surface-elevated)] ${railClass} ${
+        className={`rounded-lg border p-3.5 transition-all cursor-pointer select-none focus:outline-none ${
           isSelected
-            ? "bg-[#E5A00D]/[0.06]"
-            : "hover:bg-[var(--bg-surface-elevated)]"
-        } ${isDimmed ? "opacity-55 hover:opacity-100" : "opacity-100"}`}
+            ? "border-[var(--brand)] bg-[var(--brand-soft)]/45 ring-1 ring-[var(--brand)]/30"
+            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
+        } ${isDimmed ? "opacity-60 hover:opacity-100" : "opacity-100"}`}
       >
-        {/* Cell Header Row */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              {cell.healthStatus === "LINE_STOP" ? (
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5484D] pulse-dot-stop" />
-              ) : cell.healthStatus === "ELEVATED" ? (
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5A00D]" />
-              ) : (
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#30A46C]" />
-              )}
-              <span className="font-mono-num text-xs font-semibold tracking-tight text-[var(--text-primary)]">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono-num text-xs font-bold text-slate-900">
                 {cell.code}
               </span>
               {isSelected && (
-                <span className="rounded-[3px] border border-[#E5A00D]/45 bg-[#E5A00D]/10 px-1.5 py-0.5 font-mono-num text-[9px] uppercase tracking-wider text-[#E5A00D] leading-none">
-                  Filtered
+                <span
+                  className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                  style={{
+                    backgroundColor: "var(--brand-soft)",
+                    color: "var(--brand-text)",
+                  }}
+                >
+                  Active filter
                 </span>
               )}
             </div>
-            <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
-              {cell.name}
-            </p>
+            <p className="mt-0.5 truncate text-xs text-slate-600">{cell.name}</p>
           </div>
 
           {cell.healthStatus === "LINE_STOP" ? (
-            <span className="shrink-0 rounded-[3px] border border-[#E5484D]/45 bg-[#E5484D]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wider text-[#F87171] leading-none">
-              LINE STOP{cell.activeLineStops > 1 ? ` (${cell.activeLineStops})` : ""}
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-600 pulse-dot-stop" />
+              Line Stop
             </span>
           ) : cell.healthStatus === "ELEVATED" ? (
-            <span className="shrink-0 rounded-[3px] border border-[#E5A00D]/45 bg-[#E5A00D]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-medium uppercase tracking-wider text-[#E5A00D] leading-none">
-              ELEVATED
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              Elevated
             </span>
           ) : (
-            <span className="shrink-0 font-mono-num text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-              NOMINAL
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              Nominal
             </span>
           )}
         </div>
 
-        {/* Flat Aligned Monospace Telemetry Columns — Zero Nested Boxes */}
-        <div className="mt-3 grid grid-cols-3 gap-3">
+        {/* Aligned Tabular Telemetry */}
+        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5">
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               FPY
             </p>
-            <p className={`mt-0.5 font-mono-num text-sm font-medium ${fpyClass}`}>
+            <p className={`mt-0.5 font-mono-num text-sm font-bold ${fpyClass}`}>
               {cell.firstPassYieldPct.toFixed(1)}%
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               {periodDays}D CoQ
             </p>
-            <p className="mt-0.5 font-mono-num text-sm font-medium text-[var(--text-primary)]">
+            <p className="mt-0.5 font-mono-num text-sm font-bold text-slate-900">
               {formatCurrency(cell.totalCost, true)}
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Pending
             </p>
             <p
-              className={`mt-0.5 font-mono-num text-sm font-medium ${
-                cell.pendingCount > 0 ? "text-[#E5A00D]" : "text-[var(--text-muted)]"
+              className={`mt-0.5 font-mono-num text-sm font-bold ${
+                cell.pendingCount > 0 ? "text-amber-700" : "text-slate-500"
               }`}
             >
               {cell.pendingCount}
-              <span className="ml-1 text-[10px] font-normal text-[var(--text-muted)]">
+              <span className="ml-0.5 text-[10px] font-normal text-slate-400">
                 MRB
               </span>
             </p>
           </div>
         </div>
 
-        {/* Quiet Metadata & QR Action */}
-        <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
           <div className="truncate">
             <span>{cell.shiftLeadName}</span>
-            <span className="mx-1.5 opacity-50">·</span>
+            <span className="mx-1 text-slate-300">·</span>
             <span className="font-mono-num">{cell.defectCount} NCRs</span>
             {cell.criticalCount > 0 && (
-              <span className="ml-1.5 font-mono-num text-[#E5484D]">
-                {cell.criticalCount} crit
+              <span className="ml-1 font-mono-num font-semibold text-rose-700">
+                ({cell.criticalCount} crit)
               </span>
             )}
           </div>
@@ -200,9 +191,9 @@ export function PlantFloorMap({
           <Link
             href={`/inspect/${cell.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-text)]"
           >
-            <QrCode className="h-3 w-3 opacity-75" />
+            <QrCode className="h-3 w-3 text-slate-400" />
             QR Form
           </Link>
         </div>
@@ -211,36 +202,40 @@ export function PlantFloorMap({
   }
 
   return (
-    <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-      {/* Unified Floor Map Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
-        <div className="flex flex-wrap items-baseline gap-2.5">
-          <h2 className="text-sm font-medium text-[var(--text-primary)]">
+    <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-sm font-semibold text-slate-900">
             Plant 04 Floor Map
           </h2>
-          <span className="font-mono-num text-xs text-[var(--text-muted)]">
-            6 cells · 3 bays — select a cell to filter ledger
+          <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            From PLC / QR Telemetry
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <div className="flex items-center gap-2.5 font-mono-num text-[11px]">
-            <span className={lineStopTotal > 0 ? "text-[#E5484D]" : "text-[var(--text-muted)]"}>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 font-mono-num text-[11px]">
+            <span className={lineStopTotal > 0 ? "font-semibold text-rose-700" : "text-slate-400"}>
               {lineStopTotal} Stop
             </span>
-            <span className="text-[var(--border-strong)]">/</span>
-            <span className={elevatedTotal > 0 ? "text-[#E5A00D]" : "text-[var(--text-muted)]"}>
-              {elevatedTotal} Elev
+            <span className="text-slate-300">·</span>
+            <span className={elevatedTotal > 0 ? "font-semibold text-amber-700" : "text-slate-400"}>
+              {elevatedTotal} Elevated
             </span>
-            <span className="text-[var(--border-strong)]">/</span>
-            <span className="text-[var(--text-muted)]">{nominalTotal} Nom</span>
+            <span className="text-slate-300">·</span>
+            <span className="text-emerald-700 font-medium">{nominalTotal} Nominal</span>
           </div>
 
           {selectedCell && (
             <button
               type="button"
               onClick={() => onSelectWorkCenter("ALL")}
-              className="inline-flex items-center gap-1 rounded border border-[#E5A00D]/55 bg-[#E5A00D]/10 px-2 py-0.5 font-mono-num text-[11px] font-medium text-[#E5A00D] transition-colors duration-150 hover:bg-[#E5A00D]/20 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono-num text-[11px] font-semibold transition-colors cursor-pointer"
+              style={{
+                borderColor: "var(--brand-border)",
+                backgroundColor: "var(--brand-soft)",
+                color: "var(--brand-text)",
+              }}
             >
               <span>{selectedCell.code}</span>
               <X className="h-3 w-3" />
@@ -250,28 +245,30 @@ export function PlantFloorMap({
         </div>
       </div>
 
-      {/* 3 Hairline-Divided Manufacturing Bays */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
+      <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-3">
         {PLANT_BAYS.map((bay) => {
           const bayCells = bay.codes
             .map((code) => cellByCode.get(code))
             .filter((c): c is FloorCellMetric => Boolean(c));
 
           return (
-            <div key={bay.id} className="flex flex-col">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-4 py-2">
-                <span className="text-xs font-medium text-[var(--text-secondary)]">
+            <div
+              key={bay.id}
+              className="rounded-lg border border-slate-200/80 bg-[#F8F9FB] p-3"
+            >
+              <div className="mb-2.5 flex items-center justify-between px-0.5">
+                <span className="text-xs font-semibold text-slate-700">
                   {bay.title}
                 </span>
-                <span className="font-mono-num text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   {bay.zoneCode}
                 </span>
               </div>
 
-              <div className="divide-y divide-[var(--border-subtle)] flex-1">
-                {bayCells.map((cell) => renderCellRow(cell))}
+              <div className="space-y-2.5">
+                {bayCells.map((cell) => renderCellCard(cell))}
                 {bayCells.length === 0 && (
-                  <div className="px-4 py-6 text-xs text-[var(--text-muted)]">
+                  <div className="rounded-lg border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">
                     No active cells in {bay.title}.
                   </div>
                 )}
@@ -282,8 +279,8 @@ export function PlantFloorMap({
       </div>
 
       {extraCells.length > 0 && (
-        <div className="grid border-t border-[var(--border-subtle)] sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
-          {extraCells.map((cell) => renderCellRow(cell))}
+        <div className="grid gap-3 border-t border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          {extraCells.map((cell) => renderCellCard(cell))}
         </div>
       )}
     </section>

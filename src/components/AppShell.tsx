@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -12,206 +12,257 @@ import {
   Sliders,
   Menu,
   X,
-  Sun,
-  Moon,
+  Building2,
 } from "lucide-react";
+import { useBrandTheme, type BrandPresetId } from "@/lib/brand-theme";
 import { FdeDemoBar } from "./FdeDemoBar";
 
-const THEME_STORAGE_KEY = "qa102:theme";
-
-const NAV_ITEMS = [
-  { href: "/", label: "CoQ Ledger", icon: Activity },
+const PRIMARY_NAV = [
+  { href: "/", label: "CoQ Dashboard", icon: Activity },
   { href: "/disposition", label: "Disposition Queue", icon: ClipboardCheck },
-  { href: "/inspect/workcenter-4", label: "Shop Floor", icon: Smartphone },
-  { href: "/qr", label: "QR Stations", icon: QrCode },
+  { href: "/qr", label: "Floor & QR", icon: QrCode },
   { href: "/alerts", label: "SMS & ERP", icon: BellRing },
-  { href: "/config", label: "Ontology", icon: Sliders },
+  { href: "/config", label: "Ontology & Rules", icon: Sliders },
 ];
+
+const FLOOR_LINK = {
+  href: "/inspect/workcenter-4",
+  label: "Shop Floor Form",
+  icon: Smartphone,
+};
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const { preset, presetId, setBrandPreset, presets } = useBrandTheme();
 
   const isShopFloorRoute = pathname.startsWith("/inspect/");
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      const initial: "dark" | "light" = saved === "light" ? "light" : "dark";
-      setTheme(initial);
-      document.documentElement.setAttribute("data-theme", initial);
-      window.dispatchEvent(
-        new CustomEvent("qa102:theme-change", { detail: { theme: initial } })
-      );
-    } catch {
-      document.documentElement.setAttribute("data-theme", "dark");
-    }
-  }, []);
-
-  function toggleTheme() {
-    const next: "dark" | "light" = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage quota / private mode failures
-    }
-    window.dispatchEvent(
-      new CustomEvent("qa102:theme-change", { detail: { theme: next } })
+  // QA-102 Zero-Login Mobile Surface: zero desktop sidebar or demo bar chrome
+  if (isShopFloorRoute) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FB] text-[#111827]">{children}</div>
     );
   }
 
-  // Persona 1: Austere Machined-Paper Daylight Shop-Floor Kiosk (/inspect/*)
-  if (isShopFloorRoute) {
-    return (
-      <div className="daylight-kiosk min-h-screen bg-[#F7F7F5] text-[#111318]">
-        <header className="sticky top-0 z-30 border-b border-[#D8DCE3] bg-white text-[#111318] no-print">
-          <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-3 sm:px-4">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="shrink-0 rounded-[3px] border border-[#D8DCE3] bg-[#F7F7F5] px-1.5 py-0.5 font-mono-num text-[11px] font-semibold tracking-wider text-[#111318]">
-                QA-102
-              </span>
-              <span className="whitespace-nowrap text-xs text-[#4B5563]">
-                Shop Floor · No Login
-              </span>
-            </div>
+  function isNavActive(href: string) {
+    if (href === "/") return pathname === "/";
+    return pathname.startsWith(href.split("/").slice(0, 2).join("/"));
+  }
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <Link
-                href="/qr"
-                className="rounded border border-[#D8DCE3] bg-white px-2 py-1 sm:px-2.5 text-xs font-medium text-[#111318] transition-colors duration-150 hover:bg-[#F1F2EE]"
+  function renderSidebarContent(onNavigate?: () => void) {
+    return (
+      <div className="flex h-full flex-col justify-between">
+        {/* Top: Customer Brand Header + Tenant Switcher + Primary Navigation */}
+        <div>
+          <div className="border-b border-slate-200 px-4 py-4">
+            <Link
+              href="/"
+              onClick={onNavigate}
+              className="flex items-center gap-3 group"
+            >
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold tracking-wider text-white shadow-xs transition-colors"
+                style={{ backgroundColor: "var(--brand)" }}
               >
-                <span className="sm:hidden">QR</span>
-                <span className="hidden sm:inline">QR Directory</span>
-              </Link>
-              <Link
-                href="/"
-                className="rounded bg-[#111318] px-2 py-1 sm:px-2.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#272B35]"
+                {preset.initials}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-900 leading-tight">
+                  {preset.name}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500 leading-none">
+                  QA-102 · Quality Ops
+                </p>
+              </div>
+            </Link>
+
+            {/* White-Label Customer Preset Switcher */}
+            <div className="mt-3.5">
+              <label
+                htmlFor="brand-tenant-select"
+                className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
               >
-                <span className="sm:hidden">Dashboard</span>
-                <span className="hidden sm:inline">Command Center</span>
-              </Link>
+                <Building2 className="h-3 w-3" />
+                White-Label Tenant
+              </label>
+              <select
+                id="brand-tenant-select"
+                aria-label="Switch customer white-label brand"
+                value={presetId}
+                onChange={(e) => setBrandPreset(e.target.value as BrandPresetId)}
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[var(--brand)] focus:bg-white focus:outline-none cursor-pointer"
+              >
+                {presets.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
-        </header>
-        <main className="mx-auto max-w-2xl px-3 py-4 sm:px-4 sm:py-6">{children}</main>
+
+          {/* Primary Vertical Navigation */}
+          <nav className="px-3 py-3 space-y-0.5" aria-label="Primary navigation">
+            <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Quality Operations
+            </p>
+            {PRIMARY_NAV.map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
+                    active
+                      ? "font-semibold"
+                      : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: "var(--brand-soft)",
+                          color: "var(--brand-text)",
+                        }
+                      : undefined
+                  }
+                >
+                  <Icon
+                    className="h-4 w-4 shrink-0"
+                    style={active ? { color: "var(--brand)" } : undefined}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+
+            <div className="my-2.5 border-t border-slate-100 pt-2.5">
+              <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Operator Terminal
+              </p>
+              <Link
+                href={FLOOR_LINK.href}
+                onClick={onNavigate}
+                className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <FLOOR_LINK.icon className="h-4 w-4 shrink-0 text-slate-400" />
+                  <span className="truncate">{FLOOR_LINK.label}</span>
+                </span>
+                <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-500">
+                  WC-04
+                </span>
+              </Link>
+            </div>
+          </nav>
+        </div>
+
+        {/* Bottom: System of Record Card + User Profile Chip */}
+        <div className="border-t border-slate-200 p-3 space-y-3">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              System of Record
+            </p>
+            <p className="mt-1 text-xs font-semibold text-slate-900">
+              {preset.erp}
+            </p>
+            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+              Two-way sync · live
+            </div>
+            <p className="mt-1.5 font-mono-num text-[11px] text-slate-500">
+              6 work centers · 8 parts
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 px-1">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
+              MV
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-slate-900 leading-tight">
+                Marcus Vance
+              </p>
+              <p className="truncate text-[11px] text-slate-500 leading-tight mt-0.5">
+                Quality Ops Lead
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  // Persona 2: Austere Anodized Charcoal Command Center
   return (
-    <div className="cmd-shell min-h-screen flex flex-col bg-tactical-grid text-[var(--text-primary)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-header)] no-print">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex h-full items-center gap-6 min-w-0">
-            <Link href="/" className="flex items-center gap-2.5 shrink-0">
-              <span className="rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-num text-xs font-semibold tracking-wider text-[var(--text-primary)]">
-                QA-102
-              </span>
-              <span className="h-3.5 w-px bg-[var(--border-subtle)]" />
-              <span className="inline-flex items-center gap-1.5 font-mono-num text-xs text-[var(--text-secondary)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#30A46C]" />
-                Plant 04
-              </span>
-            </Link>
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F8F9FB] text-[#111827]">
+      {/* Zone A: Fixed Left Sidebar (Desktop lg+) */}
+      <aside className="no-print hidden lg:flex lg:w-[240px] lg:shrink-0 lg:flex-col border-r border-slate-200 bg-white sticky top-0 h-screen overflow-y-auto saas-scroll">
+        {renderSidebarContent()}
+      </aside>
 
-            <nav className="hidden lg:flex h-full items-center gap-1">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.href.split("/").slice(0, 2).join("/"));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`relative flex h-full items-center gap-1.5 px-3 text-xs font-medium transition-colors duration-150 whitespace-nowrap ${
-                      isActive
-                        ? "text-[var(--text-primary)] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#E5A00D]"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
+      {/* Mobile Top Header (< lg) */}
+      <header className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0">
+          <div
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+            style={{ backgroundColor: "var(--brand)" }}
+          >
+            {preset.initials}
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              {theme === "dark" ? (
-                <Sun className="h-3.5 w-3.5 opacity-80" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 opacity-80" />
-              )}
-              <span className="hidden xl:inline">{theme === "dark" ? "Light" : "Dark"}</span>
-            </button>
-
-            <Link
-              href="/inspect/workcenter-4"
-              className="hidden sm:inline-flex h-8 items-center rounded bg-[#E5A00D] px-3 text-xs font-medium text-[#0B0D11] transition-colors duration-150 hover:bg-[#D4920B]"
-            >
-              Log Defect
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="inline-flex lg:hidden h-8 w-8 items-center justify-center rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-              aria-label="Toggle navigation"
-            >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-slate-900 leading-tight">
+              {preset.name}
+            </p>
+            <p className="text-[10px] text-slate-500 leading-none mt-0.5">
+              QA-102 · Quality Ops
+            </p>
           </div>
-        </div>
+        </Link>
 
-        {mobileMenuOpen && (
-          <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-header)] px-4 py-2 lg:hidden">
-            <div className="flex flex-col divide-y divide-[var(--border-subtle)]">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.href.split("/").slice(0, 2).join("/"));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-2.5 py-2.5 text-sm ${
-                      isActive
-                        ? "font-medium text-[#E5A00D]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 opacity-70" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => setMobileDrawerOpen(true)}
+          aria-label="Open navigation menu"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
       </header>
 
-      <FdeDemoBar />
+      {/* Mobile Slide-Over Drawer */}
+      {mobileDrawerOpen && (
+        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px]"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+          <div className="relative z-10 flex w-[264px] max-w-[85vw] flex-col bg-white shadow-xl h-full overflow-y-auto">
+            <div className="flex items-center justify-end border-b border-slate-100 px-3 py-2">
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Close navigation menu"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1">
+              {renderSidebarContent(() => setMobileDrawerOpen(false))}
+            </div>
+          </div>
+        </div>
+      )}
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-        {children}
-      </main>
+      {/* Right Scrollable Main Area (Demo Strip + Zone B/C Workspace) */}
+      <div className="flex-1 min-w-0 flex flex-col bg-[#F8F9FB]">
+        <FdeDemoBar />
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

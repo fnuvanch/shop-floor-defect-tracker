@@ -19,40 +19,40 @@ Mid-market discrete manufacturers routinely lose **2%–5% of gross margin** to 
 | :--- | :--- | :--- | :--- | :--- |
 | **Defect-to-Containment Latency** | Paper NCR red tags & shared kiosk logins cause **4–8 hr** delays before QA learns a CNC cell is cutting out-of-tolerance parts. | Operators abandon login portals under shift pressure; lighting glare makes dark screens unreadable at the spindle. | **Zero-login QR-bound daylight mobile intake** (`/inspect/workcenter-4`) + deterministic severity scoring + instant **Twilio SMS** & **SAP QM** webhook dispatch. | Compresses containment latency from **hours to < 30 seconds**, halting bad-lot runs before whole batches scrap out. |
 | **Blind Scrap & Rework Leakage** | Material write-offs and off-standard rework hours get buried in general overhead variances; MRB queues stall in email threads. | Shift leads lack live burdened labor rates and unit BOM costs when deciding **Scrap vs. Rework vs. Use-As-Is**. | **MRB Disposition Workbench** (`/disposition`) with live Material + Labor calculator, photo evidence viewer, and **immutable NCR audit timeline**. | Eliminates uncosted rework leakage and creates an ISO 9001 / IATF 16949-ready cost and approval trail on every ticket. |
-| **Executive Margin Blindness** | Plant Manager and CFO only see scrap dollars 30 days later in monthly GL reconciliations—too late to intervene by cell or shift. | Leadership needs daily visibility translated into **Gross Margin basis points (bps)**, Pareto defect drivers, and shift-level variance. | **Tactical Dark CoQ Command Center** (`/`) with live **Plant 04 Spatial Floor Map**, P&L margin impact statement, and 1-click **Finance CSV / SAP JSON** exports. | Surfaces **daily basis-point gross margin erosion** by work center, part number, and shift so ops can target the top 20% Pareto drivers immediately. |
+| **Executive Margin Blindness** | Plant Manager and CFO only see scrap dollars 30 days later in monthly GL reconciliations—too late to intervene by cell or shift. | Leadership needs daily visibility translated into **Gross Margin basis points (bps)**, Pareto defect drivers, and shift-level variance. | **3-Zone Light-Mode CoQ Command Center** (`/`) with **Dynamic White-Label Customer Theming**, live **Plant 04 Spatial Floor Map**, P&L context drawer, plain-English view filtering, and 1-click **Finance CSV / SAP JSON** exports. | Surfaces **daily basis-point gross margin erosion** by work center, part number, and shift so ops can target the top 20% Pareto drivers immediately. |
 | **Site Rollout & Rules Drift** | Changing severity thresholds, burdened labor rates, or BOM costs requires engineering PRs and redeploys across plants. | Quality Engineers need direct control over scoring weights and CTS flags without touching code. | **Plant Ontology & Rules Studio** (`/config`) with live sliders, **Rule Test Sandbox**, and inline Work Center / Part ontology editors. | Cuts new-plant onboarding & threshold tuning from **weeks of dev tickets to < 5 minutes** of self-service configuration. |
 
 ---
 
 ## Visual Showcase
 
-### 1. Executive CoQ Dashboard & P&L Gross Margin Impact (`/`)
-Tactical Dark SCADA/Foundry Command Center rolling up realized scrap write-offs, rework labor variances, CoQ % of revenue, and basis-point gross margin erosion alongside filterable Recharts analytics and 1-click Finance CSV / SAP JSON exports.
+### 1. Executive CoQ Dashboard & P&L Context Drawer (`/`)
+Clean light-mode 3-zone master-detail workspace with fixed customer white-label sidebar (`Current Tools` / `Granite Flow Controls` / `Apex Precision`), editorial serif header, **Plain-English View Editor**, 4-card KPI strip, Daily CoQ Trend, and right-hand P&L Gross Margin Impact & AI Containment Recommendation drawer.
 
 ![Executive CoQ Dashboard & P&L Margin Impact](docs/screenshots/coq-dashboard-dark.png)
 
-### 2. Live Plant 04 Spatial Floor Map & FDE Demo Simulator (`/`)
-Real-time bay-level telemetry across 6 work centers (Machining, Forming & Weld, Final Test & Finish) with pulsing crimson line-stop alerts, First-Pass Yield %, click-to-filter cross-filtering, and the built-in FDE Demo Simulator bar.
+### 2. Live Plant 04 Spatial Floor Map & Costly Parts Ledger (`/`)
+Real-time bay-level telemetry (`FROM PLC / QR TELEMETRY`) across 6 work centers with semantic status pills, click-to-filter cross-filtering, breakdown charts, and selectable master table rows highlighted in the active customer's brand accent.
 
 ![Live Plant 04 Spatial Floor Map & FDE Demo Simulator](docs/screenshots/plant-floor-map.png)
 
-### 3. Zero-Login Daylight Mobile Shop Floor Form (`/inspect/workcenter-4`)
-High-visibility daylight mode purpose-built for overhead factory lighting and gloved-hand operation—pre-bound via station QR code with CTS badges, shift auto-detection, live projected severity feedback, and serverless-safe photo capture.
+### 3. Zero-Login Shop-Floor Mobile Surface (`/inspect/workcenter-4`)
+Minimal-chrome mobile inspection card pre-bound via station QR code—featuring an editable operator submitter chip, Part/Lot/Work Center inputs, 4-button segmented defect count selector (`0 | 1 | 2 | 3+`), dashed `+ Add photo` dropzone, and full-width brand-accent submit button.
 
 ![Zero-Login Daylight Mobile Shop Floor Form](docs/screenshots/shop-floor-mobile.png)
 
-### 4. MRB Disposition Workbench with Live Cost Calculator & Audit Trail (`/disposition`)
-Material Review Board triage queue combining inspection evidence, factor-by-factor severity rationale, real-time Scrap / Rework / Use-As-Is Material + Labor costing, and an immutable step-by-step NCR audit timeline.
+### 4. MRB Disposition Workbench with Confidence-Flagged Extraction & Staged Write-Back (`/disposition`)
+True 3-zone Material Review Board triage workspace combining a selectable queue, uncropped CMM photo evidence (`FROM SHOP FLOOR QR`), **Confidence-Flagged Extraction** (`88% confidence · review` with `Accept` / `Edit`), automated Scrap-vs-Rework AI recommendation, staged SAP QM write-back costing, and an immutable NCR audit trail.
 
 ![MRB Disposition Workbench with Live Cost Calculator & Audit Trail](docs/screenshots/disposition-workbench.png)
 
 ### 5. Plant Ontology & Severity Rules Studio (`/config`)
-Zero-code FDE configuration console for tuning severity thresholds, risk weights, per-defect base scores (with a live Rule Test Sandbox), plant P&L baselines, burdened work-center labor rates, and part BOM costs.
+Zero-code FDE configuration console with **Plain-English Rule Editing** (e.g., *"Lower critical threshold to 65"*), staged write-back confirmations, inline Work Center & Part ontology tables, and a right-hand **Live Rule Test Sandbox** drawer.
 
 ![Plant Ontology & Severity Rules Studio](docs/screenshots/ontology-config-studio.png)
 
-### 6. Twilio SMS Escalations & Outbound SAP/ERP Webhook Inspector (`/alerts`)
-Dual-tab escalation hub auditing simulated or live Twilio SMS dispatches (`SM...` SIDs with one-click shift-lead acknowledgment) alongside outbound `SAP_ERP_QM` OData and `SLACK_OPS` webhook JSON payloads with HTTP status and latency telemetry.
+### 6. Native SMS Messaging Thread & Outbound SAP/ERP Webhook Inspector (`/alerts`)
+Master-detail escalation hub pairing a realistic **Native SMS Messaging Thread** (customer monogram avatar, brand-accent outbound Critical alert bubble, delivery telemetry & acknowledgment) with an expandable `FROM SAP QM ODATA` JSON payload inspector.
 
 ![Twilio SMS Escalations & Outbound SAP/ERP Webhook Inspector](docs/screenshots/alerts-webhooks.png)
 
@@ -60,13 +60,13 @@ Dual-tab escalation hub auditing simulated or live Twilio SMS dispatches (`SM...
 
 ## 30-Second Recruiter Walkthrough
 
-QA-102 ships with an interactive **FDE Demo Bar** pinned directly below the Command Center header so reviewers can experience the entire closed-loop workflow in 30 seconds:
+QA-102 ships with **Live Customer White-Label Switching**, **Plain-English View & Rule Editing**, and a slim **FDE Sandbox Bar** so reviewers can experience the entire FDE Suite workflow in 30 seconds:
 
-1. **Simulate a Critical Shop-Floor Escape:** Click **`Simulate Critical Escape (WC-04)`** in the FDE Demo Bar (`POST /api/demo/simulate`). Watch a live `STRUCTURAL_CRACK` line-stop defect fire on **5-Axis CNC Milling Cell 4**, deterministically score as **CRITICAL**, trigger a **Twilio SMS** to Shift Lead Marcus Vance, emit **`SAP_ERP_QM`** + **`SLACK_OPS`** webhooks, and flip **WC-04** to pulsing crimson on the Plant Floor Map.
-2. **Triage & Cost in MRB:** Click **`Review & Disposition`** on the live toast to jump directly into `/disposition`. Inspect the severity rationale, inspection graphic, and immutable `AuditEvent` timeline, then assign **Scrap** or **Rework** to watch exact Material + Labor CoQ update live and roll into the Executive P&L.
-3. **Inspect Enterprise Integrations:** Open **`SMS & ERP`** (`/alerts`) to acknowledge the Twilio SMS escalation and expand the formatted SAP QM OData JSON payload (`HTTP 202`) under the **Outbound ERP & Ops Webhooks** tab.
-4. **Tune the Plant Ontology Live:** Open **`Ontology & Rules`** (`/config`), adjust a severity weight or burdened labor rate, test the impact in the **Live Rule Test Sandbox**, and save. Visit **`/inspect/workcenter-4`** to see the daylight mobile operator intake reflect your live rules immediately.
-5. **Reset Cleanly:** Click **`Reset 30D Demo`** (`POST /api/demo/reset`) at any time to restore the deterministic 30-day seeded dataset (111 defect logs across 6 work centers and 8 parts).
+1. **Test Dynamic Customer White-Label Theming:** In the fixed left sidebar (Zone A), switch between **Current Tools** (Amber `#D97706` · `SAP QM + Epicor`), **Granite Flow Controls** (Crimson `#BE123C` · `Windchill + JobBOSS`), and **Apex Precision** (Cobalt `#1D4ED8` · `Acumatica + MaintainX`) to watch the entire UI, System of Record card, active indicators, and SMS bubbles re-skin live.
+2. **Edit the Dashboard in Plain English:** Click **`Edit this view in plain English`** in the header and type *"Show Critical defects on Shift 2"* or *"Filter WC-04 last 7 days"* to watch natural-language filter parsing update the KPI strip, charts, and P&L drawer live.
+3. **Simulate a Critical Shop-Floor Escape:** Click **`Simulate WC-04 Escape`** in the FDE Sandbox bar (`POST /api/demo/simulate`). Watch a live `STRUCTURAL_CRACK` line-stop defect fire on **5-Axis CNC Milling Cell 4**, score deterministically as **CRITICAL**, trigger a **Twilio SMS** + **`SAP_ERP_QM`** / **`SLACK_OPS`** webhooks, and flag **WC-04** on the Plant Floor Map.
+4. **Review Confidence-Flagged Evidence & Stage MRB Write-Back:** Jump into `/disposition` (`Review & Disposition`), verify the `88% confidence · review` measurement extraction (`Accept` / `Edit`), review the automated Scrap-vs-Rework AI callout, and click **`Approve disposition`** to stage and persist Material + Labor CoQ and append to the immutable audit trail.
+5. **Inspect Native SMS Thread, Tune Ontology & Reset:** View the native SMS conversation and SAP OData JSON in `/alerts`, test **`Edit rules in plain English`** + the Live Rule Test Sandbox in `/config`, try the zero-chrome mobile form at `/inspect/workcenter-4`, and click **`Reset Demo`** (`POST /api/demo/reset`) anytime to restore the clean 30-day seeded dataset (111 defect logs across 6 work centers and 8 parts).
 
 ---
 
@@ -97,7 +97,7 @@ flowchart LR
         Webhooks --> AlertsHub
     end
 
-    subgraph MRBandExec["MRB Disposition & Executive P&L (Tactical Dark)"]
+    subgraph MRBandExec["MRB Disposition & Executive P&L (3-Zone White-Label SaaS)"]
         DB --> MRB["MRB Disposition Workbench (/disposition)"]
         MRB --> CostEngine["Material + Labor Cost Engine"]
         CostEngine --> DB
@@ -107,9 +107,9 @@ flowchart LR
 ```
 
 ### Design System & Architecture Decision Records
-- **Design System (`DESIGN.md`):** See **[`DESIGN.md`](./DESIGN.md)** for the machine-readable token specification (`pbakaus/impeccable`) and 5-Line Creative Direction / 9 Ordered Passes (`heydamir/unslop`) governing QA-102's metrological dark ledger aesthetic (`#0B0D11` / `#11141B` / `#1F2430`, Signal Ochre `#E5A00D`, Fault Vermilion `#E5484D`) and machined-paper daylight shop-floor mode.
+- **FDE Suite Design Specification (`DESIGN.md`):** See **[`DESIGN.md`](./DESIGN.md)** for the complete Clean Light-Mode SaaS token spec, **Dynamic Customer White-Label Theming** (Current Tools Amber `#D97706`, Granite Flow Controls Crimson `#BE123C`, Apex Precision Cobalt `#1D4ED8`), **3-Zone Master-Detail Desktop Shell**, **Zero-Login Mobile Surface**, **Native SMS Messaging Thread**, and the **4 Signature AI-Native Interaction Patterns** (Confidence-Flagged Extraction, Staged Write-Back HITL, Plain-English View & Rule Editing, and Inline Provenance).
 - **Architecture Decision Records (`docs/ADR.md`):** See **[`docs/ADR.md`](docs/ADR.md)** for full Context -> Decision -> Trade-off rationale:
-  - **ADR-001:** Persona-Aware Dual Aesthetic (Austere Metrological Dark Command Center vs. Daylight Shop-Floor Mobile UI)
+  - **ADR-001:** Persona-Aware Dual Surface Architecture (3-Zone Executive Command Shell vs. Zero-Chrome Mobile Shop-Floor Intake)
   - **ADR-002:** Zero-Login QR-Bound Intake over Authenticated Operator Portals
   - **ADR-003:** Deterministic Customer-Configurable Severity Engine over Black-Box ML Classification
   - **ADR-004:** Hybrid Local SQLite + Turso LibSQL Serverless Adapter & Serverless-Safe Photo Upload Fallback
@@ -209,12 +209,12 @@ Import the repository into Vercel (or run `vercel --prod`) and configure these E
 
 | Route | Persona / Surface | Description |
 | :--- | :--- | :--- |
-| `/` | Executive & Ops (Tactical Dark) | CoQ & P&L Margin Impact Dashboard + Live Plant 04 Spatial Floor Map |
-| `/inspect/[workCenterSlug]` | Shop-Floor Operator (Daylight) | Zero-login QR-bound mobile defect intake (`workcenter-1` .. `workcenter-6`) |
-| `/disposition` | Shift Lead / MRB (Tactical Dark) | MRB disposition queue with live Material + Labor costing & immutable Audit Trail |
-| `/config` | FDE / QA Engineer (Tactical Dark) | Plant Ontology & Severity Rules Studio with Live Rule Test Sandbox |
-| `/alerts` | QA Lead / Ops (Tactical Dark) | Twilio SMS Escalation Feed & Outbound SAP/Slack Webhook JSON Inspector |
-| `/qr` | Plant Setup (Dark Screen / Crisp Print) | Printable station QR code directory for shop-floor placards |
+| `/` | Executive & Ops (3-Zone White-Label SaaS) | CoQ & P&L Margin Impact Dashboard, Plain-English View Editor, Floor Map & Context Drawer |
+| `/inspect/[workCenterSlug]` | Shop-Floor Operator (Zero-Chrome Mobile) | Zero-login QR-bound mobile inspection card (`workcenter-1` .. `workcenter-6`) |
+| `/disposition` | Shift Lead / MRB (3-Zone Master-Detail) | MRB queue with Confidence-Flagged Extraction, AI cost callout, Staged Write-Back & Audit Trail |
+| `/config` | FDE / QA Engineer (3-Zone Studio) | Plant Ontology & Rules Studio with Plain-English Rule Editing & Live Rule Test Sandbox |
+| `/alerts` | QA Lead / Ops (3-Zone Comms Hub) | Native SMS Messaging Thread & Outbound `SAP_ERP_QM` / `SLACK_OPS` Webhook Inspector |
+| `/qr` | Plant Setup (Light Cards / Crisp Print) | Printable station QR code directory for shop-floor placards |
 
 ---
 

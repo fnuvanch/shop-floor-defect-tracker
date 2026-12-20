@@ -6,24 +6,28 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
-  AreaChart,
-  Area,
 } from "recharts";
 import {
   RefreshCw,
-  Check,
-  ArrowUpRight,
+  CheckCircle2,
+  ArrowRight,
   Download,
   FileJson,
   Sliders,
+  Sparkles,
+  X,
+  TrendingDown,
+  AlertTriangle,
 } from "lucide-react";
 import { formatCurrency, formatDayLabel, formatNumber, formatShortDate } from "@/lib/format";
 import { SHIFTS } from "@/lib/constants";
+import { useBrandTheme } from "@/lib/brand-theme";
 import { SeverityBadge } from "./Badges";
 import { PlantFloorMap, type FloorCellMetric } from "./PlantFloorMap";
 
@@ -151,7 +155,16 @@ interface DashboardResponse {
   recentAlerts: AlertRow[];
 }
 
+const PLAIN_ENGLISH_EXAMPLES = [
+  "Show Critical defects on Shift 2",
+  "Filter WC-04 last 7 days",
+  "Show Major defects last 14 days",
+  "Reset filters",
+] as const;
+
 export function CoqDashboardClient() {
+  const { preset } = useBrandTheme();
+
   const [days, setDays] = useState<number>(30);
   const [workCenterId, setWorkCenterId] = useState<string>("ALL");
   const [shift, setShift] = useState<string>("ALL");
@@ -160,7 +173,14 @@ export function CoqDashboardClient() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [ackingId, setAckingId] = useState<string | null>(null);
-  const [isLightMode, setIsLightMode] = useState<boolean>(false);
+
+  // Selected row in Master Parts table for Zone C context
+  const [selectedPartNumber, setSelectedPartNumber] = useState<string | null>(null);
+
+  // Plain-English View Editing state
+  const [promptOpen, setPromptOpen] = useState<boolean>(false);
+  const [promptInput, setPromptInput] = useState<string>("");
+  const [activePromptSummary, setActivePromptSummary] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -197,14 +217,19 @@ export function CoqDashboardClient() {
     return () => window.removeEventListener("qa102:refresh", handleRefresh);
   }, [loadDashboard]);
 
+  // Keep selected part valid when filtered results update
   useEffect(() => {
-    const syncTheme = () => {
-      setIsLightMode(document.documentElement.getAttribute("data-theme") === "light");
-    };
-    syncTheme();
-    window.addEventListener("qa102:theme-change", syncTheme);
-    return () => window.removeEventListener("qa102:theme-change", syncTheme);
-  }, []);
+    if (!data || data.topCostlyParts.length === 0) {
+      setSelectedPartNumber(null);
+      return;
+    }
+    const stillExists = data.topCostlyParts.some(
+      (p) => p.partNumber === selectedPartNumber
+    );
+    if (!stillExists) {
+      setSelectedPartNumber(data.topCostlyParts[0].partNumber);
+    }
+  }, [data, selectedPartNumber]);
 
   async function handleAcknowledge(alertId: string, recipientName: string) {
     setAckingId(alertId);
@@ -220,6 +245,104 @@ export function CoqDashboardClient() {
     } finally {
       setAckingId(null);
     }
+  }
+
+  function applyPlainEnglishPrompt(rawQuery: string) {
+    const q = rawQuery.trim();
+    if (!q) return;
+    const lower = q.toLowerCase();
+
+    if (
+      lower.includes("reset") ||
+      lower.includes("clear") ||
+      lower.includes("show all")
+    ) {
+      setDays(30);
+      setWorkCenterId("ALL");
+      setShift("ALL");
+      setSeverity("ALL");
+      setActivePromptSummary(null);
+      setPromptInput("");
+      return;
+    }
+
+    const appliedParts: string[] = [];
+
+    // Parse timeframe
+    if (/\b7\s*(d|day|days)\b|week/.test(lower)) {
+      setDays(7);
+      appliedParts.push("7D");
+    } else if (/\b14\s*(d|day|days)\b|two weeks/.test(lower)) {
+      setDays(14);
+      appliedParts.push("14D");
+    } else if (/\b30\s*(d|day|days)\b|month/.test(lower)) {
+      setDays(30);
+      appliedParts.push("30D");
+    }
+
+    // Parse severity
+    if (lower.includes("critical") || lower.includes("line stop")) {
+      setSeverity("CRITICAL");
+      appliedParts.push("Critical");
+    } else if (lower.includes("major")) {
+      setSeverity("MAJOR");
+      appliedParts.push("Major");
+    } else if (lower.includes("minor")) {
+      setSeverity("MINOR");
+      appliedParts.push("Minor");
+    } else if (lower.includes("all severit")) {
+      setSeverity("ALL");
+    }
+
+    // Parse shift
+    if (lower.includes("shift 1") || /\bday\s+shift\b/.test(lower)) {
+      setShift("SHIFT_1");
+      appliedParts.push("Shift 1");
+    } else if (lower.includes("shift 2") || lower.includes("swing")) {
+      setShift("SHIFT_2");
+      appliedParts.push("Shift 2");
+    } else if (lower.includes("shift 3") || lower.includes("night")) {
+      setShift("SHIFT_3");
+      appliedParts.push("Shift 3");
+    }
+
+    // Parse work center (WC-01..WC-06 or keyword)
+    const wcCodeMatch = lower.match(/\bwc[-\s]?0?([1-6])\b/);
+    if (wcCodeMatch && data?.workCenters) {
+      const targetCode = `WC-0${wcCodeMatch[1]}`;
+      const matchedWc = data.workCenters.find(
+        (w) => w.code.toUpperCase() === targetCode
+      );
+      if (matchedWc) {
+        setWorkCenterId(matchedWc.id);
+        appliedParts.push(matchedWc.code);
+      }
+    } else if (data?.workCenters) {
+      const keywordMatch = data.workCenters.find(
+        (w) =>
+          lower.includes(w.name.toLowerCase()) ||
+          lower.includes(w.department.toLowerCase())
+      );
+      if (keywordMatch) {
+        setWorkCenterId(keywordMatch.id);
+        appliedParts.push(keywordMatch.code);
+      }
+    }
+
+    setActivePromptSummary(
+      appliedParts.length > 0
+        ? `View: ${appliedParts.join(" · ")}`
+        : `Applied: "${q}"`
+    );
+    setPromptInput("");
+  }
+
+  function clearAllFilters() {
+    setDays(30);
+    setWorkCenterId("ALL");
+    setShift("ALL");
+    setSeverity("ALL");
+    setActivePromptSummary(null);
   }
 
   const floorCells: FloorCellMetric[] = useMemo(() => {
@@ -250,92 +373,209 @@ export function CoqDashboardClient() {
     });
   }, [data]);
 
-  const chartPalette = useMemo(
-    () =>
-      isLightMode
-        ? {
-            grid: "#E5E7EB",
-            axisLine: "#D8DCE3",
-            tick: "#6B7280",
-            labelTick: "#374151",
-            tooltipBg: "#FFFFFF",
-            tooltipBorder: "#D8DCE3",
-            tooltipText: "#111318",
-            cursorFill: "rgba(17, 19, 24, 0.04)",
-            scrap: "#C93237",
-            rework: "#B87B08",
-          }
-        : {
-            grid: "#1F2430",
-            axisLine: "#1F2430",
-            tick: "#6B7280",
-            labelTick: "#9CA3AF",
-            tooltipBg: "#11141B",
-            tooltipBorder: "#2A3140",
-            tooltipText: "#F3F4F6",
-            cursorFill: "rgba(255, 255, 255, 0.03)",
-            scrap: "#E5484D",
-            rework: "#E5A00D",
-          },
-    [isLightMode]
-  );
+  const dailyChartData = useMemo(() => {
+    if (!data) return [];
+    return data.charts.dailyTrend.map((d, idx, arr) => ({
+      ...d,
+      day: formatDayLabel(d.date),
+      isLatest: idx === arr.length - 1,
+    }));
+  }, [data]);
+
+  const selectedPart = useMemo(() => {
+    if (!data || data.topCostlyParts.length === 0) return null;
+    return (
+      data.topCostlyParts.find((p) => p.partNumber === selectedPartNumber) ??
+      data.topCostlyParts[0]
+    );
+  }, [data, selectedPartNumber]);
+
+  const topWorkCenter = data?.charts.byWorkCenter[0] ?? null;
+  const topDefectMode = data?.charts.byDefectType[0] ?? null;
+
+  const projectedRecovery = useMemo(() => {
+    if (!data || !selectedPart) return { dollars: 0, bps: 0 };
+    const dollars = Math.round(selectedPart.totalCost * 0.65);
+    const bps =
+      data.pnl.periodRevenue > 0
+        ? Math.max(1, Math.round((dollars / data.pnl.periodRevenue) * 10000))
+        : 0;
+    return { dollars, bps };
+  }, [data, selectedPart]);
 
   const tooltipStyle = useMemo(
     () => ({
-      backgroundColor: chartPalette.tooltipBg,
-      borderRadius: "4px",
-      border: `1px solid ${chartPalette.tooltipBorder}`,
-      color: chartPalette.tooltipText,
+      backgroundColor: "#FFFFFF",
+      borderRadius: "10px",
+      border: "1px solid #E5E7EB",
+      color: "#111827",
       fontSize: "12px",
-      fontFamily: "var(--font-mono), ui-monospace, monospace",
+      boxShadow: "0 8px 24px -8px rgba(15, 23, 42, 0.14)",
     }),
-    [chartPalette]
+    []
   );
 
   const cogsPct = Math.round((data?.plantConfig?.standardCogsRatio ?? 0.64) * 100);
   const criticalThreshold = data?.plantConfig?.criticalThreshold ?? 70;
+  const hasActiveFilters =
+    days !== 30 || workCenterId !== "ALL" || shift !== "ALL" || severity !== "ALL";
 
   return (
-    <div className="space-y-6">
-      {/* Terse Engineering Header & Compact Filter Strip */}
+    <div className="space-y-5">
+      {/* Page Header Bar */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="font-mono-num text-xs text-[var(--text-muted)]">
-            Plant 04 / Cost of Quality
-          </p>
-          <h1 className="mt-1 text-xl font-medium tracking-tight text-[var(--text-primary)] sm:text-2xl">
-            Cost of Quality Ledger
+          <h1 className="font-display-serif text-2xl sm:text-[30px] font-normal tracking-tight text-slate-900 leading-tight">
+            Cost of Quality &amp; P&amp;L
           </h1>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-            Shop-floor scrap write-offs, rework labor variance, and realized plant gross margin.
+          <p className="mt-1 text-sm text-slate-500">
+            {data ? (
+              <>
+                <span className="font-mono-num font-medium text-slate-700">
+                  {data.kpis.totalDefects} NCRs
+                </span>{" "}
+                in {data.periodDays}d ·{" "}
+                <span className="font-mono-num font-medium text-slate-700">
+                  {data.kpis.pendingCount} pending MRB
+                </span>{" "}
+                ·{" "}
+                <span
+                  className={`font-mono-num font-medium ${
+                    data.kpis.lineStopCount > 0 ? "text-rose-700" : "text-slate-700"
+                  }`}
+                >
+                  {data.kpis.lineStopCount} active line stop
+                  {data.kpis.lineStopCount === 1 ? "" : "s"}
+                </span>{" "}
+                ·{" "}
+                <span className="font-mono-num font-semibold text-slate-900">
+                  {formatCurrency(data.kpis.totalCoq, true)} CoQ
+                </span>
+              </>
+            ) : (
+              "Loading Plant 04 telemetry and gross margin ledger…"
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Segmented Date Window */}
-          <div className="inline-flex h-8 overflow-hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-x divide-[var(--border-subtle)]">
+          <button
+            type="button"
+            onClick={() => setPromptOpen((v) => !v)}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+              promptOpen
+                ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
+                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+            }`}
+          >
+            <Sparkles
+              className="h-3.5 w-3.5"
+              style={{ color: "var(--brand)" }}
+            />
+            Edit this view in plain English
+          </button>
+
+          <a
+            href={`/api/export?format=csv&days=${days}`}
+            download
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+          >
+            <Download className="h-3.5 w-3.5 text-slate-400" />
+            Export CSV
+          </a>
+
+          <Link
+            href="/disposition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-95"
+            style={{ backgroundColor: "var(--brand)" }}
+          >
+            Open MRB Queue
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Natural-Language View Editor Bar */}
+      {promptOpen && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyPlainEnglishPrompt(promptInput);
+            }}
+            className="flex flex-col gap-2.5 sm:flex-row"
+          >
+            <div className="relative flex-1">
+              <Sparkles
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                style={{ color: "var(--brand)" }}
+              />
+              <input
+                type="text"
+                value={promptInput}
+                onChange={(e) => setPromptInput(e.target.value)}
+                placeholder='Ask in plain English — e.g. "Show Critical defects on Shift 2" or "Filter WC-04 last 7 days"'
+                className="w-full rounded-lg border border-slate-200 bg-[#F8F9FB] py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand)] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-lg px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 cursor-pointer"
+              style={{ backgroundColor: "var(--brand)" }}
+            >
+              Apply View
+            </button>
+          </form>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-medium text-slate-400 mr-1">
+              Try:
+            </span>
+            {PLAIN_ENGLISH_EXAMPLES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => applyPlainEnglishPrompt(example)}
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-text)] cursor-pointer"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Compact Filter Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex h-8 overflow-hidden rounded-lg border border-slate-200 bg-white divide-x divide-slate-200">
             {[7, 14, 30].map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`px-2.5 font-mono-num text-xs transition-colors duration-150 cursor-pointer ${
-                  days === d
-                    ? "bg-[#E5A00D]/12 font-medium text-[#E5A00D]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className={`px-2.5 font-mono-num text-xs font-semibold transition-colors cursor-pointer ${
+                  days === d ? "" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                 }`}
+                style={
+                  days === d
+                    ? {
+                        backgroundColor: "var(--brand-soft)",
+                        color: "var(--brand-text)",
+                      }
+                    : undefined
+                }
               >
                 {d}D
               </button>
             ))}
           </div>
 
-          {/* Filter Selects */}
           <select
             aria-label="Filter by work center"
             value={workCenterId}
             onChange={(e) => setWorkCenterId(e.target.value)}
-            className="h-8 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none cursor-pointer"
+            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] focus:outline-none cursor-pointer"
           >
             <option value="ALL">All Work Centers</option>
             {data?.workCenters.map((wc) => (
@@ -349,7 +589,7 @@ export function CoqDashboardClient() {
             aria-label="Filter by shift"
             value={shift}
             onChange={(e) => setShift(e.target.value)}
-            className="h-8 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none cursor-pointer"
+            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] focus:outline-none cursor-pointer"
           >
             <option value="ALL">All Shifts</option>
             {SHIFTS.map((s) => (
@@ -363,329 +603,192 @@ export function CoqDashboardClient() {
             aria-label="Filter by severity"
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
-            className="h-8 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none cursor-pointer"
+            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] focus:outline-none cursor-pointer"
           >
             <option value="ALL">All Severities</option>
-            <option value="CRITICAL">Critical</option>
-            <option value="MAJOR">Major</option>
-            <option value="MINOR">Minor</option>
+            <option value="CRITICAL">Critical Only</option>
+            <option value="MAJOR">Major Only</option>
+            <option value="MINOR">Minor Only</option>
           </select>
 
-          {/* Quiet Monochrome Ghost Actions */}
-          <a
-            href={`/api/export?format=csv&days=${days}`}
-            download
-            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-          >
-            <Download className="h-3.5 w-3.5 opacity-70" />
-            Export CSV
-          </a>
+          {activePromptSummary && (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
+              style={{
+                borderColor: "var(--brand-border)",
+                backgroundColor: "var(--brand-soft)",
+                color: "var(--brand-text)",
+              }}
+            >
+              <Sparkles className="h-3 w-3" />
+              {activePromptSummary}
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                aria-label="Clear plain English filters"
+                className="ml-0.5 rounded-full hover:opacity-75 cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
 
-          <a
-            href={`/api/export?format=sap-json&days=${days}`}
-            download
-            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-          >
-            <FileJson className="h-3.5 w-3.5 opacity-70" />
-            SAP JSON
-          </a>
+          {hasActiveFilters && !activePromptSummary && (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+              Reset
+            </button>
+          )}
+        </div>
 
+        <div className="flex items-center gap-2">
           <Link
             href="/config"
-            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
           >
-            <Sliders className="h-3.5 w-3.5 opacity-70" />
-            Baselines
+            <Sliders className="h-3.5 w-3.5 text-slate-400" />
+            Tune Rules
           </Link>
-
           <button
             type="button"
             onClick={loadDashboard}
             disabled={loading}
-            aria-label="Refresh analytics"
-            className="inline-flex h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900 disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 opacity-70 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-slate-400 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="rounded border border-[#E5484D]/45 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#F87171]">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
           {error}
         </div>
       )}
 
       {!data && loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse p-4" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white p-4"
+            />
           ))}
         </div>
       ) : null}
 
       {data && (
-        <>
-          {/* Unified 5-Column Architectural KPI Ledger */}
-          <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
-            <div className="px-4 py-4">
-              <p className="text-xs text-[var(--text-muted)]">
-                Total CoQ ({data.periodDays}D)
-              </p>
-              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
-                {formatCurrency(data.kpis.totalCoq)}
-              </p>
-              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
-                {formatCurrency(data.kpis.annualizedCoqRunRate, true)}/yr run rate
-              </p>
-            </div>
-
-            <div className="px-4 py-4">
-              <p className="text-xs text-[var(--text-muted)]">Scrap Write-Offs</p>
-              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[#E5484D]">
-                {formatCurrency(data.kpis.totalScrapCost)}
-              </p>
-              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
-                {data.kpis.scrapCount} lots ·{" "}
-                {data.kpis.totalCoq > 0
-                  ? Math.round((data.kpis.totalScrapCost / data.kpis.totalCoq) * 100)
-                  : 0}
-                % of CoQ
-              </p>
-            </div>
-
-            <div className="px-4 py-4">
-              <p className="text-xs text-[var(--text-muted)]">Rework Labor</p>
-              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
-                {formatCurrency(data.kpis.totalReworkLaborCost)}
-              </p>
-              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
-                {data.kpis.reworkCount} orders ·{" "}
-                {data.kpis.totalCoq > 0
-                  ? Math.round((data.kpis.totalReworkLaborCost / data.kpis.totalCoq) * 100)
-                  : 0}
-                % of CoQ
-              </p>
-            </div>
-
-            <div className="px-4 py-4">
-              <p className="text-xs text-[var(--text-muted)]">Critical / Line Stops</p>
-              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
-                {data.kpis.criticalCount}
-                <span className="ml-1.5 text-sm font-normal text-[var(--text-muted)]">
-                  / {data.kpis.totalDefects}
-                </span>
-              </p>
-              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
-                <span className={data.kpis.lineStopCount > 0 ? "text-[#E5484D]" : ""}>
-                  {data.kpis.lineStopCount} stops
-                </span>{" "}
-                · {formatNumber(data.kpis.totalUnitsAffected)} pcs
-              </p>
-            </div>
-
-            <Link
-              href="/disposition"
-              className="group col-span-2 lg:col-span-1 px-4 py-4 transition-colors duration-150 hover:bg-[var(--bg-surface-elevated)]"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--text-muted)]">Pending MRB</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[var(--text-muted)] transition-colors duration-150 group-hover:text-[#E5A00D]" />
-              </div>
-              <p className="mt-1.5 font-mono-num text-2xl font-medium tracking-tight text-[var(--text-primary)]">
-                {data.kpis.pendingCount}
-              </p>
-              <p className="mt-1 font-mono-num text-xs text-[var(--text-muted)]">
-                Exposure{" "}
-                <span className="text-[#E5A00D]">
-                  {formatCurrency(data.kpis.pendingMaterialExposure)}
-                </span>
-              </p>
-            </Link>
-          </section>
-
-          {/* Live Plant 04 Spatial Floor Map */}
-          <PlantFloorMap
-            floorCells={floorCells}
-            selectedWorkCenterId={workCenterId}
-            onSelectWorkCenter={setWorkCenterId}
-            periodDays={data.periodDays}
-          />
-
-          {/* Executive P&L Margin Statement + Daily CoQ Trend */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* P&L Statement */}
-            <section className="lg:col-span-5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
-                <div>
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                    P&amp;L Margin Impact
-                  </h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {data.periodDays}-day realized gross margin variance
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-[3px] border border-[#E5484D]/45 bg-[#E5484D]/10 px-2 py-0.5 font-mono-num text-xs font-medium text-[#F87171]">
-                  -{data.pnl.marginErosionBps} bps
-                </span>
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+          {/* ZONE B: Center Workspace */}
+          <div className="flex-1 min-w-0 space-y-5">
+            {/* 4-Card KPI Strip */}
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="micro-label">Total CoQ ({data.periodDays}D)</p>
+                <p className="mt-2 font-mono-num text-2xl font-bold tracking-tight text-slate-900">
+                  {formatCurrency(data.kpis.totalCoq)}
+                </p>
+                <p className="mt-1 font-mono-num text-xs text-slate-500">
+                  {formatCurrency(data.kpis.annualizedCoqRunRate, true)}/yr run rate
+                </p>
               </div>
 
-              <div className="flex-1 flex flex-col justify-between">
-                <div className="divide-y divide-[var(--border-subtle)] px-4 text-xs">
-                  <div className="flex items-center justify-between py-2.5">
-                    <span className="text-[var(--text-secondary)]">
-                      Period Shipped Revenue
-                    </span>
-                    <span className="font-mono-num text-[var(--text-primary)]">
-                      {formatCurrency(data.pnl.periodRevenue)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <span className="text-[var(--text-muted)]">
-                      Standard COGS ({cogsPct}%)
-                    </span>
-                    <span className="font-mono-num text-[var(--text-secondary)]">
-                      ({formatCurrency(data.pnl.standardCogs)})
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5 bg-[var(--bg-recessed)] -mx-4 px-4">
-                    <span className="font-medium text-[var(--text-primary)]">
-                      Standard Gross Profit ({data.pnl.standardGrossMarginPct.toFixed(2)}%)
-                    </span>
-                    <span className="font-mono-num font-medium text-[var(--text-primary)]">
-                      {formatCurrency(data.pnl.standardGrossProfit)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />
-                      Direct Scrap Material Write-Offs
-                    </span>
-                    <span className="font-mono-num text-[#E5484D]">
-                      ({formatCurrency(data.pnl.scrapMaterialWriteOff)})
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#E5A00D]" />
-                      Rework &amp; MRB Labor Variance
-                    </span>
-                    <span className="font-mono-num text-[#E5A00D]">
-                      ({formatCurrency(data.pnl.reworkLaborVariance)})
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between py-3">
-                    <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">
-                        Net Realized Gross Profit
-                      </p>
-                      <p className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                        Net {data.pnl.netGrossMarginPct.toFixed(2)}% · CoQ{" "}
-                        {data.pnl.coqPctOfRevenue.toFixed(2)}% of rev
-                      </p>
-                    </div>
-                    <span className="font-mono-num text-base font-medium text-[var(--text-primary)]">
-                      {formatCurrency(data.pnl.netGrossProfit)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Flat Split Bar — Separated by 1px Rule, Zero Nested Card */}
-                <div className="border-t border-[var(--border-subtle)] px-4 py-3">
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="text-[var(--text-muted)]">Scrap vs. Rework Split</span>
-                    <span className="font-mono-num text-[var(--text-primary)]">
-                      {formatCurrency(data.pnl.totalCoqImpact)}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-[var(--border-subtle)] flex">
-                    <div
-                      className="bg-[#E5484D]"
-                      style={{
-                        width: `${
-                          data.pnl.totalCoqImpact > 0
-                            ? (data.pnl.scrapMaterialWriteOff / data.pnl.totalCoqImpact) * 100
-                            : 50
-                        }%`,
-                      }}
-                    />
-                    <div
-                      className="bg-[#E5A00D]"
-                      style={{
-                        width: `${
-                          data.pnl.totalCoqImpact > 0
-                            ? (data.pnl.reworkLaborVariance / data.pnl.totalCoqImpact) * 100
-                            : 50
-                        }%`,
-                      }}
-                    />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                    <span className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 bg-[#E5484D]" />
-                      Scrap
-                    </span>
-                    <Link
-                      href="/config"
-                      className="text-[var(--text-secondary)] hover:text-[#E5A00D] transition-colors duration-150"
-                    >
-                      Edit baselines →
-                    </Link>
-                    <span className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 bg-[#E5A00D]" />
-                      Rework
-                    </span>
-                  </div>
-                </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="micro-label">Scrap Write-Offs</p>
+                <p className="mt-2 font-mono-num text-2xl font-bold tracking-tight text-rose-700">
+                  {formatCurrency(data.kpis.totalScrapCost)}
+                </p>
+                <p className="mt-1 font-mono-num text-xs text-slate-500">
+                  {data.kpis.scrapCount} lots ·{" "}
+                  {data.kpis.totalCoq > 0
+                    ? Math.round((data.kpis.totalScrapCost / data.kpis.totalCoq) * 100)
+                    : 0}
+                  % of CoQ
+                </p>
               </div>
-            </section>
 
-            {/* Daily CoQ Trend Chart */}
-            <section className="lg:col-span-7 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
-                <div>
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <p className="micro-label">Rework Labor</p>
+                <p className="mt-2 font-mono-num text-2xl font-bold tracking-tight text-slate-900">
+                  {formatCurrency(data.kpis.totalReworkLaborCost)}
+                </p>
+                <p className="mt-1 font-mono-num text-xs text-slate-500">
+                  {data.kpis.reworkCount} orders ·{" "}
+                  {data.kpis.totalCoq > 0
+                    ? Math.round((data.kpis.totalReworkLaborCost / data.kpis.totalCoq) * 100)
+                    : 0}
+                  % of CoQ
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between gap-1">
+                  <p className="micro-label">Pending MRB</p>
+                  {data.kpis.lineStopCount > 0 && (
+                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
+                      {data.kpis.lineStopCount} Line Stop
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 font-mono-num text-2xl font-bold tracking-tight text-slate-900">
+                  {data.kpis.pendingCount}
+                </p>
+                <p className="mt-1 font-mono-num text-xs text-amber-700 font-medium">
+                  {formatCurrency(data.kpis.pendingMaterialExposure)} at risk
+                </p>
+              </div>
+            </div>
+
+            {/* Mid-Band Visualization: Daily Cost of Quality Trend (Latest Bar Highlighted in Brand Accent) */}
+            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Daily Cost of Quality Trend
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Scrap material and rework labor over {data.periodDays} days
-                  </p>
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    From MRB Cost Ledger · {data.periodDays}D
+                  </span>
                 </div>
-                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                  USD
-                </span>
-              </div>
-              <div className="p-4 h-[335px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={data.charts.dailyTrend.map((d) => ({
-                      ...d,
-                      day: formatDayLabel(d.date),
-                    }))}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      stroke={chartPalette.grid}
-                      vertical={false}
+                <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2.5 w-2.5 rounded-xs"
+                      style={{ backgroundColor: preset.brand }}
                     />
+                    Today
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-xs bg-rose-500" />
+                    Critical Day
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-xs bg-slate-300" />
+                    Prior Days
+                  </span>
+                </div>
+              </div>
+              <div className="p-4 h-[260px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={dailyChartData}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid stroke="#E5E7EB" vertical={false} />
                     <XAxis
                       dataKey="day"
-                      tick={{
-                        fontSize: 11,
-                        fill: chartPalette.tick,
-                        fontFamily: "var(--font-mono), ui-monospace, monospace",
-                      }}
+                      tick={{ fontSize: 11, fill: "#6B7280" }}
                       tickLine={false}
-                      axisLine={{ stroke: chartPalette.axisLine }}
-                      minTickGap={24}
+                      axisLine={{ stroke: "#E5E7EB" }}
+                      minTickGap={22}
                     />
                     <YAxis
-                      tick={{
-                        fontSize: 11,
-                        fill: chartPalette.tick,
-                        fontFamily: "var(--font-mono), ui-monospace, monospace",
-                      }}
+                      tick={{ fontSize: 11, fill: "#6B7280" }}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(v) =>
@@ -693,311 +796,284 @@ export function CoqDashboardClient() {
                       }
                     />
                     <Tooltip
-                      formatter={(value) => formatCurrency(Number(value))}
+                      cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
                       contentStyle={tooltipStyle}
-                      itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick, marginBottom: 4 }}
-                    />
-                    <Legend
-                      wrapperStyle={{ fontSize: "11px", color: chartPalette.tick }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="scrapCost"
-                      name="Scrap Material"
-                      stackId="1"
-                      stroke={chartPalette.scrap}
-                      strokeWidth={1.5}
-                      fill={chartPalette.scrap}
-                      fillOpacity={0.12}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="reworkCost"
-                      name="Rework Labor"
-                      stackId="1"
-                      stroke={chartPalette.rework}
-                      strokeWidth={1.5}
-                      fill={chartPalette.rework}
-                      fillOpacity={0.12}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </section>
-          </div>
-
-          {/* 3-Column Breakdown Charts */}
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* By Defect Type */}
-            <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="border-b border-[var(--border-subtle)] px-4 py-3">
-                <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                  CoQ by Defect Mode
-                </h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Pareto financial impact
-                </p>
-              </div>
-              <div className="p-4 h-[290px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={data.charts.byDefectType}
-                    layout="vertical"
-                    margin={{ top: 4, right: 14, left: 8, bottom: 4 }}
-                  >
-                    <CartesianGrid stroke={chartPalette.grid} horizontal={false} />
-                    <XAxis
-                      type="number"
-                      tick={{
-                        fontSize: 11,
-                        fill: chartPalette.tick,
-                        fontFamily: "var(--font-mono), ui-monospace, monospace",
+                      formatter={(value, _name, item) => {
+                        const payload = item.payload as {
+                          scrapCost: number;
+                          reworkCost: number;
+                          defectCount: number;
+                        };
+                        return [
+                          `${formatCurrency(Number(value))} (Scrap ${formatCurrency(payload.scrapCost, true)} · Rework ${formatCurrency(payload.reworkCost, true)} · ${payload.defectCount} NCRs)`,
+                          "Total CoQ",
+                        ];
                       }}
-                      tickLine={false}
-                      axisLine={{ stroke: chartPalette.axisLine }}
-                      tickFormatter={(v) =>
-                        `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
-                      }
                     />
-                    <YAxis
-                      type="category"
-                      dataKey="label"
-                      width={106}
-                      tick={{ fontSize: 11, fill: chartPalette.labelTick }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip
-                      cursor={{ fill: chartPalette.cursorFill }}
-                      formatter={(value) => formatCurrency(Number(value))}
-                      contentStyle={tooltipStyle}
-                      itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick }}
-                    />
-                    <Bar
-                      dataKey="scrapCost"
-                      name="Scrap"
-                      stackId="a"
-                      fill={chartPalette.scrap}
-                    />
-                    <Bar
-                      dataKey="reworkCost"
-                      name="Rework"
-                      stackId="a"
-                      fill={chartPalette.rework}
-                      radius={[0, 2, 2, 0]}
-                    />
+                    <Bar dataKey="totalCost" name="Total CoQ" radius={[4, 4, 0, 0]}>
+                      {dailyChartData.map((entry) => {
+                        const fill = entry.isLatest
+                          ? preset.brand
+                          : entry.criticalCount > 0
+                            ? "#F43F5E"
+                            : "#CBD5E1";
+                        return <Cell key={entry.date} fill={fill} />;
+                      })}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </section>
 
-            {/* By Work Center */}
-            <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
-                <div>
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+            {/* Plant 04 Live Spatial Floor Map */}
+            <PlantFloorMap
+              floorCells={floorCells}
+              selectedWorkCenterId={workCenterId}
+              onSelectWorkCenter={setWorkCenterId}
+              periodDays={data.periodDays}
+            />
+
+            {/* 3-Column Breakdown Charts */}
+            <div className="grid gap-4 lg:grid-cols-3">
+              {/* By Defect Mode */}
+              <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                <div className="border-b border-slate-200 px-4 py-3">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    CoQ by Defect Mode
+                  </h2>
+                </div>
+                <div className="p-3 h-[240px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={data.charts.byDefectType}
+                      layout="vertical"
+                      margin={{ top: 4, right: 12, left: 6, bottom: 4 }}
+                    >
+                      <CartesianGrid stroke="#E5E7EB" horizontal={false} />
+                      <XAxis
+                        type="number"
+                        tick={{ fontSize: 10, fill: "#6B7280" }}
+                        tickLine={false}
+                        axisLine={{ stroke: "#E5E7EB" }}
+                        tickFormatter={(v) =>
+                          `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                        }
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="label"
+                        width={98}
+                        tick={{ fontSize: 10, fill: "#374151" }}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
+                        formatter={(value) => formatCurrency(Number(value))}
+                        contentStyle={tooltipStyle}
+                      />
+                      <Bar dataKey="scrapCost" name="Scrap" stackId="a" fill="#E11D48" />
+                      <Bar
+                        dataKey="reworkCost"
+                        name="Rework"
+                        stackId="a"
+                        fill={preset.brand}
+                        radius={[0, 3, 3, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </section>
+
+              {/* By Work Center */}
+              <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                     CoQ by Work Center
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Production cell breakdown
-                  </p>
+                  <Link
+                    href="/qr"
+                    className="text-[11px] font-semibold hover:underline"
+                    style={{ color: "var(--brand-text)" }}
+                  >
+                    QR Stations →
+                  </Link>
                 </div>
-                <Link
-                  href="/qr"
-                  className="font-mono-num text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150"
-                >
-                  QR Codes →
-                </Link>
-              </div>
-              <div className="p-4 h-[290px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={data.charts.byWorkCenter}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
-                  >
-                    <CartesianGrid stroke={chartPalette.grid} vertical={false} />
-                    <XAxis
-                      dataKey="code"
-                      tick={{
-                        fontSize: 11,
-                        fill: chartPalette.labelTick,
-                        fontFamily: "var(--font-mono), ui-monospace, monospace",
-                      }}
-                      tickLine={false}
-                      axisLine={{ stroke: chartPalette.axisLine }}
-                    />
-                    <YAxis
-                      tick={{
-                        fontSize: 11,
-                        fill: chartPalette.tick,
-                        fontFamily: "var(--font-mono), ui-monospace, monospace",
-                      }}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(v) =>
-                        `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
-                      }
-                    />
-                    <Tooltip
-                      cursor={{ fill: chartPalette.cursorFill }}
-                      formatter={(value) => formatCurrency(Number(value))}
-                      labelFormatter={(code) => {
-                        const wc = data.charts.byWorkCenter.find((w) => w.code === code);
-                        return wc ? `${wc.code} — ${wc.name}` : String(code);
-                      }}
-                      contentStyle={tooltipStyle}
-                      itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick }}
-                    />
-                    <Bar
-                      dataKey="scrapCost"
-                      name="Scrap"
-                      stackId="a"
-                      fill={chartPalette.scrap}
-                    />
-                    <Bar
-                      dataKey="reworkCost"
-                      name="Rework"
-                      stackId="a"
-                      fill={chartPalette.rework}
-                      radius={[2, 2, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </section>
+                <div className="p-3 h-[240px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={data.charts.byWorkCenter}
+                      margin={{ top: 6, right: 8, left: 0, bottom: 4 }}
+                    >
+                      <CartesianGrid stroke="#E5E7EB" vertical={false} />
+                      <XAxis
+                        dataKey="code"
+                        tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }}
+                        tickLine={false}
+                        axisLine={{ stroke: "#E5E7EB" }}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 10, fill: "#6B7280" }}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(v) =>
+                          `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                        }
+                      />
+                      <Tooltip
+                        cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
+                        formatter={(value) => formatCurrency(Number(value))}
+                        labelFormatter={(code) => {
+                          const wc = data.charts.byWorkCenter.find((w) => w.code === code);
+                          return wc ? `${wc.code} — ${wc.name}` : String(code);
+                        }}
+                        contentStyle={tooltipStyle}
+                      />
+                      <Bar dataKey="scrapCost" name="Scrap" stackId="a" fill="#E11D48" />
+                      <Bar
+                        dataKey="reworkCost"
+                        name="Rework"
+                        stackId="a"
+                        fill={preset.brand}
+                        radius={[3, 3, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </section>
 
-            {/* By Operating Shift */}
-            <section className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="border-b border-[var(--border-subtle)] px-4 py-3">
-                <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                  CoQ by Shift
-                </h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Day, Swing, and Night variance
-                </p>
-              </div>
-              <div className="p-4 h-[290px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={data.charts.byShift}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
-                  >
-                    <CartesianGrid stroke={chartPalette.grid} vertical={false} />
-                    <XAxis
-                      dataKey="label"
-                      tick={{
-                        fontSize: 11,
-                        fill: chartPalette.labelTick,
-                        fontFamily: "var(--font-mono), ui-monospace, monospace",
-                      }}
-                      tickLine={false}
-                      axisLine={{ stroke: chartPalette.axisLine }}
-                    />
-                    <YAxis
-                      tick={{
-                        fontSize: 11,
-                        fill: chartPalette.tick,
-                        fontFamily: "var(--font-mono), ui-monospace, monospace",
-                      }}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(v) =>
-                        `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
-                      }
-                    />
-                    <Tooltip
-                      cursor={{ fill: chartPalette.cursorFill }}
-                      formatter={(value) => formatCurrency(Number(value))}
-                      contentStyle={tooltipStyle}
-                      itemStyle={{ color: chartPalette.tooltipText }}
-                      labelStyle={{ color: chartPalette.tick }}
-                    />
-                    <Legend
-                      wrapperStyle={{ fontSize: "11px", color: chartPalette.tick }}
-                    />
-                    <Bar
-                      dataKey="scrapCost"
-                      name="Scrap"
-                      fill={chartPalette.scrap}
-                      radius={[2, 2, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="reworkCost"
-                      name="Rework"
-                      fill={chartPalette.rework}
-                      radius={[2, 2, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </section>
-          </div>
-
-          {/* Bottom Row: Highest-Impact Parts + Critical SMS Escalations */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Top Costly Parts */}
-            <section className="lg:col-span-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
-                <div>
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                    Highest-Impact Part Numbers
+              {/* By Operating Shift */}
+              <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                <div className="border-b border-slate-200 px-4 py-3">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    CoQ by Shift
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Top SKUs by scrap and rework loss
-                  </p>
                 </div>
-                <Link
-                  href="/disposition"
-                  className="text-xs text-[var(--text-secondary)] hover:text-[#E5A00D] transition-colors duration-150"
-                >
-                  MRB Queue →
-                </Link>
+                <div className="p-3 h-[240px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={data.charts.byShift}
+                      margin={{ top: 6, right: 8, left: 0, bottom: 4 }}
+                    >
+                      <CartesianGrid stroke="#E5E7EB" vertical={false} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }}
+                        tickLine={false}
+                        axisLine={{ stroke: "#E5E7EB" }}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 10, fill: "#6B7280" }}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(v) =>
+                          `$${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                        }
+                      />
+                      <Tooltip
+                        cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
+                        formatter={(value) => formatCurrency(Number(value))}
+                        contentStyle={tooltipStyle}
+                      />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Bar
+                        dataKey="scrapCost"
+                        name="Scrap"
+                        fill="#E11D48"
+                        radius={[3, 3, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="reworkCost"
+                        name="Rework"
+                        fill={preset.brand}
+                        radius={[3, 3, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </section>
+            </div>
+
+            {/* Master Highest-Impact Part Numbers Table */}
+            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Highest-impact part numbers
+                </h2>
+                <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Select row for context · Provenance verified
+                </span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)] font-mono-num text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <thead className="border-b border-slate-200 bg-[#F8F9FB] text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Part Number</th>
-                      <th className="px-3 py-2.5 text-right font-medium">NCRs</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Units</th>
-                      <th className="px-4 py-2.5 text-right font-medium">Total CoQ</th>
+                      <th className="px-5 py-2.5">Part Number &amp; Customer</th>
+                      <th className="px-3 py-2.5">Risk Tier</th>
+                      <th className="px-3 py-2.5 text-right">NCRs</th>
+                      <th className="px-3 py-2.5 text-right">Units</th>
+                      <th className="px-5 py-2.5 text-right">Total CoQ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {data.topCostlyParts.map((part) => (
-                      <tr
-                        key={part.partNumber}
-                        className="hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
-                      >
-                        <td className="px-4 py-2.5">
-                          <p className="font-mono-num font-medium text-[var(--text-primary)]">
-                            {part.partNumber}
-                          </p>
-                          <p className="text-[11px] text-[var(--text-muted)] truncate max-w-[240px]">
-                            {part.name} · {part.customer}
-                          </p>
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-secondary)]">
-                          {part.count}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono-num text-[var(--text-secondary)]">
-                          {part.units}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono-num font-medium text-[#E5484D]">
-                          {formatCurrency(part.totalCost)}
-                        </td>
-                      </tr>
-                    ))}
+                  <tbody className="divide-y divide-slate-100">
+                    {data.topCostlyParts.map((part) => {
+                      const isRowSelected =
+                        selectedPart?.partNumber === part.partNumber;
+                      const isHighImpact = part.totalCost >= 5000;
+                      const isWatch = part.totalCost >= 2000 && !isHighImpact;
+
+                      return (
+                        <tr
+                          key={part.partNumber}
+                          onClick={() => setSelectedPartNumber(part.partNumber)}
+                          className={`cursor-pointer transition-colors ${
+                            isRowSelected
+                              ? "border-l-[3px] border-l-[var(--brand)] bg-[var(--brand-soft)]/40"
+                              : "border-l-[3px] border-l-transparent hover:bg-slate-50"
+                          }`}
+                        >
+                          <td className="px-5 py-3">
+                            <p className="font-mono-num text-xs font-semibold text-slate-900">
+                              {part.partNumber}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate max-w-[260px]">
+                              {part.name} · {part.customer}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3">
+                            {isHighImpact ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
+                                High Impact
+                              </span>
+                            ) : isWatch ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                Watch
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                Contained
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-right font-mono-num text-slate-700">
+                            {part.count}
+                          </td>
+                          <td className="px-3 py-3 text-right font-mono-num text-slate-700">
+                            {formatNumber(part.units)}
+                          </td>
+                          <td className="px-5 py-3 text-right font-mono-num font-bold text-rose-700">
+                            {formatCurrency(part.totalCost)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                     {data.topCostlyParts.length === 0 && (
                       <tr>
                         <td
-                          colSpan={4}
-                          className="px-4 py-8 text-center text-xs text-[var(--text-muted)]"
+                          colSpan={5}
+                          className="px-5 py-8 text-center text-xs text-slate-500"
                         >
-                          No defect records match the current filter.
+                          No defect records match the current filter selection.
                         </td>
                       </tr>
                     )}
@@ -1005,37 +1081,199 @@ export function CoqDashboardClient() {
                 </table>
               </div>
             </section>
+          </div>
 
-            {/* Live Twilio SMS Escalations */}
-            <section className="lg:col-span-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden flex flex-col">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+          {/* ZONE C: Right-Hand Context & Action Drawer */}
+          <aside className="w-full xl:w-[360px] shrink-0 space-y-4">
+            {/* 1. P&L Gross Margin Impact Card */}
+            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="border-b border-slate-200 px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    From ERP Cost Ledger · {data.periodDays}D
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-rose-800">
+                    <TrendingDown className="h-3 w-3" />-{data.pnl.marginErosionBps} bps
+                  </span>
+                </div>
+                <h2 className="mt-2 text-sm font-semibold text-slate-900">
+                  P&amp;L Gross Margin Impact
+                </h2>
+              </div>
+
+              <div className="divide-y divide-slate-100 px-4 text-xs">
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-slate-600">Period Shipped Revenue</span>
+                  <span className="font-mono-num font-semibold text-slate-900">
+                    {formatCurrency(data.pnl.periodRevenue)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-slate-500">Standard COGS ({cogsPct}%)</span>
+                  <span className="font-mono-num text-slate-600">
+                    ({formatCurrency(data.pnl.standardCogs)})
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5 bg-slate-50 -mx-4 px-4">
+                  <span className="font-semibold text-slate-800">
+                    Standard GP ({data.pnl.standardGrossMarginPct.toFixed(1)}%)
+                  </span>
+                  <span className="font-mono-num font-bold text-slate-900">
+                    {formatCurrency(data.pnl.standardGrossProfit)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-rose-700 font-medium">Direct Scrap Write-Offs</span>
+                  <span className="font-mono-num font-semibold text-rose-700">
+                    ({formatCurrency(data.pnl.scrapMaterialWriteOff)})
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-amber-800 font-medium">Rework Labor Variance</span>
+                  <span className="font-mono-num font-semibold text-amber-800">
+                    ({formatCurrency(data.pnl.reworkLaborVariance)})
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      Net Realized GP
+                    </p>
+                    <p className="font-mono-num text-[11px] text-slate-500">
+                      {data.pnl.netGrossMarginPct.toFixed(2)}% net · CoQ{" "}
+                      {data.pnl.coqPctOfRevenue.toFixed(2)}% rev
+                    </p>
+                  </div>
+                  <span className="font-mono-num text-base font-bold text-slate-900">
+                    {formatCurrency(data.pnl.netGrossProfit)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 bg-[#F8F9FB] px-4 py-3">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 flex">
+                  <div
+                    className="bg-rose-600"
+                    style={{
+                      width: `${
+                        data.pnl.totalCoqImpact > 0
+                          ? (data.pnl.scrapMaterialWriteOff / data.pnl.totalCoqImpact) * 100
+                          : 50
+                      }%`,
+                    }}
+                  />
+                  <div
+                    style={{
+                      backgroundColor: preset.brand,
+                      width: `${
+                        data.pnl.totalCoqImpact > 0
+                          ? (data.pnl.reworkLaborVariance / data.pnl.totalCoqImpact) * 100
+                          : 50
+                      }%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>Scrap vs. Rework</span>
+                  <Link
+                    href="/config"
+                    className="font-semibold hover:underline"
+                    style={{ color: "var(--brand-text)" }}
+                  >
+                    Edit baselines →
+                  </Link>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. AI Recommendation Callout (Soft Green) */}
+            {selectedPart && (
+              <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
+                    AI Containment Opportunity
+                  </span>
+                  <span className="rounded-full border border-emerald-300 bg-white px-2 py-0.5 font-mono-num text-[10px] font-semibold text-emerald-800">
+                    +{projectedRecovery.bps} bps
+                  </span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-emerald-950">
+                  Targeting{" "}
+                  <strong className="font-mono-num">{selectedPart.partNumber}</strong>{" "}
+                  ({selectedPart.name})
+                  {topWorkCenter ? (
+                    <>
+                      {" "}
+                      with in-process fixture checks on{" "}
+                      <strong className="font-mono-num">{topWorkCenter.code}</strong>
+                    </>
+                  ) : null}
+                  {topDefectMode ? (
+                    <>
+                      {" "}
+                      for <strong>{topDefectMode.label}</strong>
+                    </>
+                  ) : null}{" "}
+                  recovers an estimated{" "}
+                  <strong className="font-mono-num">
+                    {formatCurrency(projectedRecovery.dollars, true)}
+                  </strong>{" "}
+                  per {data.periodDays}d cycle.
+                </p>
+              </section>
+            )}
+
+            {/* 3. Pending MRB / System Gap Callout (Soft Amber) */}
+            {data.kpis.pendingMaterialExposure > 0 && (
+              <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-900">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                  Unresolved MRB Exposure
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-amber-950">
+                  <strong className="font-mono-num">{data.kpis.pendingCount} NCRs</strong>{" "}
+                  holding{" "}
+                  <strong className="font-mono-num">
+                    {formatCurrency(data.kpis.pendingMaterialExposure)}
+                  </strong>{" "}
+                  in quarantined WIP inventory require disposition approval before month-end close.
+                </p>
+              </section>
+            )}
+
+            {/* 4. Live Critical SMS Preview & Quick Actions */}
+            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                 <div>
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Critical SMS Escalations
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Automated Twilio shift-lead paging (Score ≥ {criticalThreshold})
+                  <p className="text-[11px] text-slate-500">
+                    Auto-paged at severity ≥ {criticalThreshold}
                   </p>
                 </div>
                 <Link
                   href="/alerts"
-                  className="text-xs text-[var(--text-secondary)] hover:text-[#E5A00D] transition-colors duration-150"
+                  className="text-xs font-semibold hover:underline"
+                  style={{ color: "var(--brand-text)" }}
                 >
-                  SMS &amp; ERP Hub →
+                  All Alerts →
                 </Link>
               </div>
-              <div className="tactical-scroll divide-y divide-[var(--border-subtle)] max-h-[340px] overflow-y-auto">
-                {data.recentAlerts.slice(0, 6).map((alert) => (
+
+              <div className="saas-scroll divide-y divide-slate-100 max-h-[280px] overflow-y-auto">
+                {data.recentAlerts.slice(0, 5).map((alert) => (
                   <div
                     key={alert.id}
-                    className="px-4 py-3 hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
+                    className="px-4 py-3 hover:bg-slate-50/70 transition-colors"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <Link
                             href={`/disposition?ticket=${encodeURIComponent(alert.defectLog.ticketNumber)}`}
-                            className="font-mono-num text-xs font-medium text-[var(--text-primary)] hover:text-[#E5A00D]"
+                            className="font-mono-num text-xs font-semibold text-slate-900 hover:underline"
                           >
                             {alert.defectLog.ticketNumber}
                           </Link>
@@ -1043,25 +1281,22 @@ export function CoqDashboardClient() {
                             severity="CRITICAL"
                             score={alert.defectLog.severityScore}
                           />
-                          <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600 truncate">
+                          {alert.recipientName} ·{" "}
+                          <span className="font-mono-num text-slate-400">
                             {alert.defectLog.workCenter.code}
                           </span>
-                        </div>
-                        <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                          {alert.recipientName}{" "}
-                          <span className="font-mono-num text-[var(--text-muted)]">
-                            {alert.recipientPhone}
-                          </span>
                         </p>
-                        <p className="mt-0.5 font-mono-num text-[11px] text-[var(--text-muted)]">
-                          {alert.messageSid.slice(0, 18)}… · {formatShortDate(alert.createdAt)}
+                        <p className="mt-0.5 font-mono-num text-[10px] text-slate-400">
+                          {formatShortDate(alert.createdAt)}
                         </p>
                       </div>
 
                       <div className="shrink-0">
                         {alert.acknowledgedAt ? (
-                          <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#30A46C]/40 bg-[#30A46C]/10 px-2 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#30A46C]">
-                            <Check className="h-3 w-3" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            <CheckCircle2 className="h-3 w-3" />
                             Ack
                           </span>
                         ) : (
@@ -1071,7 +1306,7 @@ export function CoqDashboardClient() {
                             onClick={() =>
                               handleAcknowledge(alert.id, alert.recipientName)
                             }
-                            className="rounded-[3px] border border-[#E5484D]/45 bg-[#E5484D]/10 px-2 py-1 text-[11px] font-medium text-[#F87171] transition-colors duration-150 hover:bg-[#E5484D]/20 disabled:opacity-50 cursor-pointer"
+                            className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
                           >
                             {ackingId === alert.id ? "…" : "Acknowledge"}
                           </button>
@@ -1081,14 +1316,33 @@ export function CoqDashboardClient() {
                   </div>
                 ))}
                 {data.recentAlerts.length === 0 && (
-                  <div className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                  <div className="px-4 py-6 text-center text-xs text-slate-500">
                     No critical SMS escalations recorded.
                   </div>
                 )}
               </div>
+
+              {/* Paired Bottom Action Buttons */}
+              <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-[#F8F9FB] p-3">
+                <a
+                  href={`/api/export?format=sap-json&days=${days}`}
+                  download
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  <FileJson className="h-3.5 w-3.5 text-slate-400" />
+                  Export SAP JSON
+                </a>
+                <Link
+                  href="/disposition"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95"
+                  style={{ backgroundColor: "var(--brand)" }}
+                >
+                  Open MRB Queue
+                </Link>
+              </div>
             </section>
-          </div>
-        </>
+          </aside>
+        </div>
       )}
     </div>
   );
