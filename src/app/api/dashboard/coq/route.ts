@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { DEFECT_TYPES, SHIFTS, getDefectTypeLabel, getShiftLabel } from "@/lib/constants";
-
-// Baseline monthly plant financials scaled proportionally to the selected date window
-const BASELINE_30D_REVENUE = 1_850_000;
-const BASELINE_STANDARD_COGS_RATIO = 0.64; // 36% standard gross margin before Cost of Quality
+import { getOrCreatePlantConfig } from "@/lib/plant-config";
+import {
+  DEFECT_TYPES,
+  SHIFTS,
+  getDefectTypeLabel,
+  getShiftLabel,
+} from "@/lib/constants";
 
 function round2(val: number): number {
   return Math.round((val + Number.EPSILON) * 100) / 100;
@@ -23,39 +25,45 @@ export async function GET(request: NextRequest) {
     since.setHours(0, 0, 0, 0);
     since.setDate(since.getDate() - (days - 1));
 
-    const where: Record<string, unknown> = {
+    const periodWhere: Record<string, unknown> = {
       createdAt: { gte: since },
     };
-    if (workCenterId && workCenterId !== "ALL") where.workCenterId = workCenterId;
-    if (shift && shift !== "ALL") where.shift = shift;
-    if (severity && severity !== "ALL") where.severity = severity;
+    if (shift && shift !== "ALL") periodWhere.shift = shift;
+    if (severity && severity !== "ALL") periodWhere.severity = severity;
 
-    const [defects, workCenters, recentAlerts] = await Promise.all([
-      prisma.defectLog.findMany({
-        where,
-        include: {
-          workCenter: true,
-          part: true,
-        },
-        orderBy: { createdAt: "asc" },
-      }),
-      prisma.workCenter.findMany({
-        where: { active: true },
-        orderBy: { code: "asc" },
-      }),
-      prisma.smsAlertLog.findMany({
-        include: {
-          defectLog: {
-            include: {
-              workCenter: true,
-              part: true,
+    const [plantConfig, periodDefects, workCenters, recentAlerts] =
+      await Promise.all([
+        getOrCreatePlantConfig(),
+        prisma.defectLog.findMany({
+          where: periodWhere,
+          include: {
+            workCenter: true,
+            part: true,
+          },
+          orderBy: { createdAt: "asc" },
+        }),
+        prisma.workCenter.findMany({
+          where: { active: true },
+          orderBy: { code: "asc" },
+        }),
+        prisma.smsAlertLog.findMany({
+          include: {
+            defectLog: {
+              include: {
+                workCenter: true,
+                part: true,
+              },
             },
           },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 12,
-      }),
-    ]);
+          orderBy: { createdAt: "desc" },
+          take: 12,
+        }),
+      ]);
+
+    const defects =
+      workCenterId && workCenterId !== "ALL"
+        ? periodDefects.filter((d) => d.workCenterId === workCenterId)
+        : periodDefects;
 
     let totalScrapCost = 0;
     let totalReworkLaborCost = 0;
@@ -164,6 +172,30 @@ export async function GET(request: NextRequest) {
         totalCost: number;
       }
     >();
+
+    // Floor Cells (computed across all active work centers in the period)
+    const floorCellMap = new Map<
+      string,
+      {
+        workCenterId: string;
+        code: string;
+        slug: string;
+        name: string;
+        department: string;
+        hourlyLaborRate: number;
+        shiftLeadName: string;
+        shiftLeadPhone: string;
+        defectCount: number;
+        criticalCount: number;
+        pendingCount: number;
+        pendingCriticalCount: number;
+        activeLineStops: number;
+        unitsAffected: number;
+        totalCost: number;
+        lastDefectAt: string | null;
+      }
+    >();
+
     for (const wc of workCenters) {
       byWorkCenterMap.set(wc.id, {
         workCenterId: wc.id,
@@ -177,6 +209,45 @@ export async function GET(request: NextRequest) {
         reworkCost: 0,
         totalCost: 0,
       });
+
+      floorCellMap.set(wc.id, {
+        workCenterId: wc.id,
+        code: wc.code,
+        slug: wc.slug,
+        name: wc.name,
+        department: wc.department,
+        hourlyLaborRate: wc.hourlyLaborRate,
+        shiftLeadName: wc.shiftLeadName,
+        shiftLeadPhone: wc.shiftLeadPhone,
+        defectCount: 0,
+        criticalCount: 0,
+        pendingCount: 0,
+        pendingCriticalCount: 0,
+        activeLineStops: 0,
+        unitsAffected: 0,
+        totalCost: 0,
+        lastDefectAt: null,
+      });
+    }
+
+    // Populate Floor Cells from all period defects (so Plant Floor Map stays live even when filtering by a cell)
+    for (const d of periodDefects) {
+      const cell = floorCellMap.get(d.workCenterId);
+      if (cell) {
+        cell.defectCount += 1;
+        cell.unitsAffected += d.quantityAffected;
+        cell.totalCost = round2(cell.totalCost + d.totalCostImpact);
+        if (d.severity === "CRITICAL") cell.criticalCount += 1;
+        if (d.dispositionStatus === "PENDING") {
+          cell.pendingCount += 1;
+          if (d.severity === "CRITICAL") cell.pendingCriticalCount += 1;
+          if (d.lineStopRequired) cell.activeLineStops += 1;
+        }
+        const isoTs = d.createdAt.toISOString();
+        if (!cell.lastDefectAt || isoTs > cell.lastDefectAt) {
+          cell.lastDefectAt = isoTs;
+        }
+      }
     }
 
     // Top Costly Parts
@@ -285,9 +356,9 @@ export async function GET(request: NextRequest) {
       byPartMap.set(d.partId, partBucket);
     }
 
-    // P&L Financial Impact Rollup
-    const periodRevenue = round2((BASELINE_30D_REVENUE / 30) * days);
-    const standardCogs = round2(periodRevenue * BASELINE_STANDARD_COGS_RATIO);
+    // P&L Financial Impact Rollup driven by live PlantConfig
+    const periodRevenue = round2((plantConfig.monthlyRevenue / 30) * days);
+    const standardCogs = round2(periodRevenue * plantConfig.standardCogsRatio);
     const standardGrossProfit = round2(periodRevenue - standardCogs);
     const standardGrossMarginPct = round2((standardGrossProfit / periodRevenue) * 100);
 
@@ -314,8 +385,50 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.totalCost - a.totalCost)
       .slice(0, 6);
 
+    const estimatedCellUnitsPerDay = 150;
+    const periodProducedPerCell = Math.max(1, days * estimatedCellUnitsPerDay);
+
+    const floorCells = Array.from(floorCellMap.values()).map((cell) => {
+      const firstPassYieldPct = round2(
+        Math.max(
+          0,
+          Math.min(
+            100,
+            ((periodProducedPerCell - cell.unitsAffected) / periodProducedPerCell) * 100
+          )
+        )
+      );
+
+      let healthStatus: "LINE_STOP" | "ELEVATED" | "NOMINAL" = "NOMINAL";
+      if (cell.activeLineStops > 0) {
+        healthStatus = "LINE_STOP";
+      } else if (cell.pendingCriticalCount > 0 || cell.pendingCount >= 2) {
+        healthStatus = "ELEVATED";
+      }
+
+      return {
+        workCenterId: cell.workCenterId,
+        code: cell.code,
+        slug: cell.slug,
+        name: cell.name,
+        department: cell.department,
+        hourlyLaborRate: cell.hourlyLaborRate,
+        shiftLeadName: cell.shiftLeadName,
+        shiftLeadPhone: cell.shiftLeadPhone,
+        defectCount: cell.defectCount,
+        criticalCount: cell.criticalCount,
+        pendingCount: cell.pendingCount,
+        activeLineStops: cell.activeLineStops,
+        totalCost: cell.totalCost,
+        firstPassYieldPct,
+        healthStatus,
+        lastDefectAt: cell.lastDefectAt,
+      };
+    });
+
     return NextResponse.json({
       periodDays: days,
+      plantConfig,
       kpis: {
         totalDefects: defects.length,
         totalUnitsAffected,
@@ -360,9 +473,15 @@ export async function GET(request: NextRequest) {
           { status: "SCRAP", label: "Scrap", count: scrapCount, cost: roundedScrap },
           { status: "REWORK", label: "Rework", count: reworkCount, cost: roundedRework },
           { status: "USE_AS_IS", label: "Use-As-Is", count: useAsIsCount, cost: 0 },
-          { status: "PENDING", label: "Pending MRB", count: pendingCount, cost: round2(pendingMaterialExposure) },
+          {
+            status: "PENDING",
+            label: "Pending MRB",
+            count: pendingCount,
+            cost: round2(pendingMaterialExposure),
+          },
         ],
       },
+      floorCells,
       topCostlyParts,
       workCenters,
       recentAlerts,

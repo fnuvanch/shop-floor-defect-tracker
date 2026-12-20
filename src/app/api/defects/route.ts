@@ -3,6 +3,14 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { calculateSeverity } from "@/lib/severity-engine";
 import { dispatchCriticalSmsAlert } from "@/lib/twilio-alert";
+import { getOrCreatePlantConfig, toSeverityConfig } from "@/lib/plant-config";
+import {
+  dispatchOutboundWebhooks,
+  recordAuditEvent,
+} from "@/lib/enterprise-sync";
+
+const DATA_IMAGE_REGEX =
+  /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
 const createDefectSchema = z.object({
   workCenterId: z.string().min(1),
@@ -28,13 +36,28 @@ const createDefectSchema = z.object({
   photoUrl: z
     .string()
     .trim()
+    .max(2_200_000, "Inline photo exceeds maximum allowed size")
     .refine(
-      (val) => !val || val.startsWith("/uploads/"),
-      "Photo URL must be a valid local upload path"
+      (val) => !val || val.startsWith("/uploads/") || DATA_IMAGE_REGEX.test(val),
+      "Photo URL must be a local /uploads/ path or base64 data:image URL"
     )
     .optional()
     .nullable(),
 });
+
+const DEFECT_INCLUDE = {
+  workCenter: true,
+  part: true,
+  smsAlerts: {
+    orderBy: { createdAt: "desc" as const },
+  },
+  auditEvents: {
+    orderBy: { createdAt: "asc" as const },
+  },
+  webhookLogs: {
+    orderBy: { createdAt: "desc" as const },
+  },
+};
 
 export async function GET(request: NextRequest) {
   try {
@@ -81,13 +104,7 @@ export async function GET(request: NextRequest) {
 
     const defects = await prisma.defectLog.findMany({
       where,
-      include: {
-        workCenter: true,
-        part: true,
-        smsAlerts: {
-          orderBy: { createdAt: "desc" },
-        },
-      },
+      include: DEFECT_INCLUDE,
       orderBy: { createdAt: "desc" },
       take: limit,
     });
@@ -119,9 +136,10 @@ export async function POST(request: NextRequest) {
 
     const data = parsed.data;
 
-    const [workCenter, part] = await Promise.all([
+    const [workCenter, part, plantConfig] = await Promise.all([
       prisma.workCenter.findUnique({ where: { id: data.workCenterId } }),
       prisma.part.findUnique({ where: { id: data.partId } }),
+      getOrCreatePlantConfig(),
     ]);
 
     if (!workCenter) {
@@ -131,15 +149,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid part number" }, { status: 404 });
     }
 
-    // Run backend severity-scoring engine
-    const severityResult = calculateSeverity({
-      defectType: data.defectType,
-      quantityAffected: data.quantityAffected,
-      safetyImpact: data.safetyImpact,
-      lineStopRequired: data.lineStopRequired,
-      partCriticalToSafety: part.criticalToSafety,
-      unitMaterialCost: part.unitMaterialCost,
-    });
+    // Run backend severity-scoring engine with live PlantConfig thresholds & weights
+    const severityResult = calculateSeverity(
+      {
+        defectType: data.defectType,
+        quantityAffected: data.quantityAffected,
+        safetyImpact: data.safetyImpact,
+        lineStopRequired: data.lineStopRequired,
+        partCriticalToSafety: part.criticalToSafety,
+        unitMaterialCost: part.unitMaterialCost,
+      },
+      toSeverityConfig(plantConfig)
+    );
 
     // Generate sequential-looking unique NCR ticket number
     const count = await prisma.defectLog.count();
@@ -148,7 +169,7 @@ export async function POST(request: NextRequest) {
     const rand = Math.floor(Math.random() * 90 + 10);
     const ticketNumber = `NCR-${year}-${suffix}${rand}`;
 
-    const defect = await prisma.defectLog.create({
+    const createdDefect = await prisma.defectLog.create({
       data: {
         ticketNumber,
         lotNumber: data.lotNumber,
@@ -168,36 +189,107 @@ export async function POST(request: NextRequest) {
         severityRationale: JSON.stringify(severityResult.factors),
         dispositionStatus: "PENDING",
       },
-      include: {
-        workCenter: true,
-        part: true,
+    });
+
+    const baseTime = createdDefect.createdAt.getTime();
+    await recordAuditEvent({
+      defectLogId: createdDefect.id,
+      eventType: "LOGGED",
+      actor: data.operatorName,
+      summary: `Logged ${ticketNumber} at ${workCenter.code} (${part.partNumber} × ${data.quantityAffected} pcs)`,
+      metadata: {
+        workCenterCode: workCenter.code,
+        partNumber: part.partNumber,
+        lotNumber: data.lotNumber,
+        quantityAffected: data.quantityAffected,
       },
+      createdAt: new Date(baseTime),
+    });
+
+    await recordAuditEvent({
+      defectLogId: createdDefect.id,
+      eventType: "SCORED",
+      actor: "Severity Engine",
+      summary: `Scored ${severityResult.score}/100 (${severityResult.severity}) across ${severityResult.factors.length} risk factors`,
+      metadata: {
+        score: severityResult.score,
+        severity: severityResult.severity,
+        factors: severityResult.factors,
+      },
+      createdAt: new Date(baseTime + 500),
     });
 
     // Trigger simulated (or live) Twilio SMS alert to shift lead for CRITICAL issues
     let smsAlert = null;
     if (severityResult.requiresSmsEscalation) {
       smsAlert = await dispatchCriticalSmsAlert({
-        defectLogId: defect.id,
-        ticketNumber: defect.ticketNumber,
+        defectLogId: createdDefect.id,
+        ticketNumber: createdDefect.ticketNumber,
         workCenterCode: workCenter.code,
         workCenterName: workCenter.name,
-        shift: defect.shift,
+        shift: createdDefect.shift,
         partNumber: part.partNumber,
         partName: part.name,
-        defectType: defect.defectType,
-        quantityAffected: defect.quantityAffected,
+        defectType: createdDefect.defectType,
+        quantityAffected: createdDefect.quantityAffected,
         severityScore: severityResult.score,
         recipientName: workCenter.shiftLeadName,
         recipientPhone: workCenter.shiftLeadPhone,
       });
+
+      await recordAuditEvent({
+        defectLogId: createdDefect.id,
+        eventType: "SMS_DISPATCHED",
+        actor: "Twilio Escalation Engine",
+        summary: `Dispatched Critical SMS to ${workCenter.shiftLeadName} (${workCenter.shiftLeadPhone})`,
+        metadata: {
+          messageSid: smsAlert.messageSid,
+          provider: smsAlert.provider,
+          status: smsAlert.status,
+        },
+        createdAt: new Date(baseTime + 1000),
+      });
     }
+
+    // Dispatch outbound enterprise webhooks (SAP QM OData + Ops Slack)
+    const webhooks = await dispatchOutboundWebhooks({
+      defectLogId: createdDefect.id,
+      ticketNumber: createdDefect.ticketNumber,
+      lotNumber: createdDefect.lotNumber,
+      workCenterCode: workCenter.code,
+      workCenterName: workCenter.name,
+      partNumber: part.partNumber,
+      partName: part.name,
+      customer: part.customer,
+      shift: createdDefect.shift,
+      operatorName: createdDefect.operatorName,
+      defectType: createdDefect.defectType,
+      quantityAffected: createdDefect.quantityAffected,
+      measurementDeviation: createdDefect.measurementDeviation,
+      severity: createdDefect.severity,
+      severityScore: createdDefect.severityScore,
+      safetyImpact: createdDefect.safetyImpact,
+      lineStopRequired: createdDefect.lineStopRequired,
+      dispositionStatus: createdDefect.dispositionStatus,
+      notes: createdDefect.notes,
+      eventName: severityResult.requiresSmsEscalation
+        ? "CRITICAL_ESCALATION"
+        : "QUALITY_NOTIFICATION_CREATED",
+      erpWebhookUrl: plantConfig.erpWebhookUrl,
+      createdAt: new Date(baseTime + 1500),
+    });
+
+    const defect = await prisma.defectLog.findUniqueOrThrow({
+      where: { id: createdDefect.id },
+      include: DEFECT_INCLUDE,
+    });
 
     return NextResponse.json(
       {
         defect,
         severityResult,
         smsAlert,
+        webhooks,
       },
       { status: 201 }
     );

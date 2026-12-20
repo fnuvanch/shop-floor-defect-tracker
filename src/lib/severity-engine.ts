@@ -1,10 +1,35 @@
-import { DEFECT_TYPE_MAP, type DefectTypeId, type SeverityLevel } from "./constants";
+import {
+  DEFECT_TYPES,
+  DEFECT_TYPE_MAP,
+  type DefectTypeId,
+  type SeverityLevel,
+} from "./constants";
 
 export interface SeverityFactor {
   label: string;
   points: number;
   detail: string;
 }
+
+export interface SeverityConfig {
+  criticalThreshold: number;
+  majorThreshold: number;
+  ctsPartWeight: number;
+  safetyImpactWeight: number;
+  lineStopWeight: number;
+  defectWeights: Partial<Record<DefectTypeId, number>>;
+}
+
+export const DEFAULT_SEVERITY_CONFIG: SeverityConfig = {
+  criticalThreshold: 70,
+  majorThreshold: 40,
+  ctsPartWeight: 20,
+  safetyImpactWeight: 25,
+  lineStopWeight: 20,
+  defectWeights: Object.fromEntries(
+    DEFECT_TYPES.map((d) => [d.id, d.basePoints])
+  ) as Record<DefectTypeId, number>,
+};
 
 export interface SeverityInput {
   defectType: string;
@@ -25,50 +50,79 @@ export interface SeverityResult {
 /**
  * Deterministic backend severity-scoring engine.
  * Evaluates defect risk on a 0–100 scale and categorizes into:
- * - MINOR    (0–39)
- * - MAJOR    (40–69)
- * - CRITICAL (70–100, or Safety Impact on a Critical-to-Safety part)
+ * - MINOR    (0 to majorThreshold - 1, default 0–39)
+ * - MAJOR    (majorThreshold to criticalThreshold - 1, default 40–69)
+ * - CRITICAL (criticalThreshold–100, default 70–100, or Safety Impact on a Critical-to-Safety part)
  */
-export function calculateSeverity(input: SeverityInput): SeverityResult {
+export function calculateSeverity(
+  input: SeverityInput,
+  config?: Partial<SeverityConfig>
+): SeverityResult {
+  const mergedConfig: SeverityConfig = {
+    criticalThreshold:
+      config?.criticalThreshold ?? DEFAULT_SEVERITY_CONFIG.criticalThreshold,
+    majorThreshold:
+      config?.majorThreshold ?? DEFAULT_SEVERITY_CONFIG.majorThreshold,
+    ctsPartWeight:
+      config?.ctsPartWeight ?? DEFAULT_SEVERITY_CONFIG.ctsPartWeight,
+    safetyImpactWeight:
+      config?.safetyImpactWeight ?? DEFAULT_SEVERITY_CONFIG.safetyImpactWeight,
+    lineStopWeight:
+      config?.lineStopWeight ?? DEFAULT_SEVERITY_CONFIG.lineStopWeight,
+    defectWeights: {
+      ...DEFAULT_SEVERITY_CONFIG.defectWeights,
+      ...(config?.defectWeights ?? {}),
+    },
+  };
+
   const factors: SeverityFactor[] = [];
   let rawScore = 0;
 
   // 1. Defect Type Base Risk
   const defectMeta = DEFECT_TYPE_MAP[input.defectType as DefectTypeId];
-  const basePoints = defectMeta ? defectMeta.basePoints : 15;
+  const configuredWeight =
+    mergedConfig.defectWeights[input.defectType as DefectTypeId];
+  const basePoints =
+    typeof configuredWeight === "number" && Number.isFinite(configuredWeight)
+      ? Math.max(0, Math.round(configuredWeight))
+      : defectMeta
+        ? defectMeta.basePoints
+        : 15;
   rawScore += basePoints;
   factors.push({
     label: "Defect Classification",
     points: basePoints,
-    detail: defectMeta ? `${defectMeta.shortLabel} (${defectMeta.code})` : input.defectType,
+    detail: defectMeta
+      ? `${defectMeta.shortLabel} (${defectMeta.code})`
+      : input.defectType,
   });
 
   // 2. Critical-to-Safety (CTS) Part Flag
   if (input.partCriticalToSafety) {
-    rawScore += 20;
+    rawScore += mergedConfig.ctsPartWeight;
     factors.push({
       label: "Critical-to-Safety Part",
-      points: 20,
+      points: mergedConfig.ctsPartWeight,
       detail: "Part designated CTS / regulatory compliance",
     });
   }
 
   // 3. Direct Safety / Containment Impact
   if (input.safetyImpact) {
-    rawScore += 25;
+    rawScore += mergedConfig.safetyImpactWeight;
     factors.push({
       label: "Safety / Field Failure Risk",
-      points: 25,
+      points: mergedConfig.safetyImpactWeight,
       detail: "Operator flagged potential safety or containment hazard",
     });
   }
 
   // 4. Line Stop Required
   if (input.lineStopRequired) {
-    rawScore += 20;
+    rawScore += mergedConfig.lineStopWeight;
     factors.push({
       label: "Production Line Stop",
-      points: 20,
+      points: mergedConfig.lineStopWeight,
       detail: "Work center halted pending quality containment",
     });
   }
@@ -125,9 +179,10 @@ export function calculateSeverity(input: SeverityInput): SeverityResult {
 
   // Safety override: direct safety flag on a CTS part automatically escalates to Critical
   let score = Math.min(100, rawScore);
-  if (input.safetyImpact && input.partCriticalToSafety && score < 75) {
-    const bonus = 75 - score;
-    score = 75;
+  const ctsSafetyFloor = Math.min(100, Math.max(75, mergedConfig.criticalThreshold));
+  if (input.safetyImpact && input.partCriticalToSafety && score < ctsSafetyFloor) {
+    const bonus = ctsSafetyFloor - score;
+    score = ctsSafetyFloor;
     factors.push({
       label: "CTS Safety Override",
       points: bonus,
@@ -136,9 +191,9 @@ export function calculateSeverity(input: SeverityInput): SeverityResult {
   }
 
   let severity: SeverityLevel = "MINOR";
-  if (score >= 70) {
+  if (score >= mergedConfig.criticalThreshold) {
     severity = "CRITICAL";
-  } else if (score >= 40) {
+  } else if (score >= mergedConfig.majorThreshold) {
     severity = "MAJOR";
   }
 

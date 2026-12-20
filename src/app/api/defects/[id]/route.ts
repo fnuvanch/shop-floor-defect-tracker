@@ -15,6 +15,12 @@ export async function GET(
         smsAlerts: {
           orderBy: { createdAt: "desc" },
         },
+        auditEvents: {
+          orderBy: { createdAt: "asc" },
+        },
+        webhookLogs: {
+          orderBy: { createdAt: "desc" },
+        },
       },
     });
 

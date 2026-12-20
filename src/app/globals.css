@@ -1,15 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --bg-canvas: #070b14;
+  --bg-header: #0b1120;
+  --bg-surface: #0e1524;
+  --bg-surface-elevated: #131c31;
+  --bg-recessed: #070b14;
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --grid-line: rgba(148, 163, 184, 0.055);
+  --surface-shadow: 0 1px 2px rgba(2, 6, 23, 0.55), 0 8px 24px -12px rgba(2, 6, 23, 0.7);
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg-canvas: #f1f5f9;
+  --bg-header: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f8fafc;
+  --bg-recessed: #f8fafc;
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --grid-line: rgba(15, 23, 42, 0.045);
+  --surface-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .font-mono-num {
@@ -17,12 +49,155 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Subtle Palantir / SCADA technical engineering grid */
+.bg-tactical-grid {
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.tactical-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--surface-shadow);
+}
+
+.tactical-recessed {
+  background-color: var(--bg-recessed);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Luminous SCADA telemetry pulse animations */
+@keyframes tactical-pulse-emerald {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes tactical-pulse-crimson {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(239, 68, 68, 0);
+  }
+}
+
+@keyframes tactical-pulse-amber {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0);
+  }
+}
+
+.pulse-dot-emerald {
+  animation: tactical-pulse-emerald 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.pulse-dot-crimson {
+  animation: tactical-pulse-crimson 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.pulse-dot-amber {
+  animation: tactical-pulse-amber 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Adaptive badges: luminous dark defaults -> high-contrast light inside Light Theme or Daylight Kiosk */
+html[data-theme="light"] .qa-badge-critical,
+.daylight-kiosk .qa-badge-critical {
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .qa-badge-major,
+.daylight-kiosk .qa-badge-major {
+  background-color: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+html[data-theme="light"] .qa-badge-minor,
+.daylight-kiosk .qa-badge-minor {
+  background-color: #f0f9ff;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+html[data-theme="light"] .qa-badge-scrap,
+.daylight-kiosk .qa-badge-scrap {
+  background-color: #fff1f2;
+  border-color: #fda4af;
+  color: #be123c;
+}
+
+html[data-theme="light"] .qa-badge-rework,
+.daylight-kiosk .qa-badge-rework {
+  background-color: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+html[data-theme="light"] .qa-badge-useasis,
+.daylight-kiosk .qa-badge-useasis {
+  background-color: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+}
+
+html[data-theme="light"] .qa-badge-pending,
+.daylight-kiosk .qa-badge-pending {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+/* Light theme readability adjustments for shared dark-authored subpages */
+html[data-theme="light"] .cmd-shell select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+select option {
+  background-color: #0e1524;
+  color: #f1f5f9;
+}
+
+/* Subtle dark scrollbar for live telemetry lists */
+.tactical-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.tactical-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tactical-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+.tactical-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.45);
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
-  body {
+  body,
+  .bg-tactical-grid {
     background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
   }
   .print-break-avoid {
     break-inside: avoid;

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { toSeverityConfig } from "@/lib/plant-config";
+import { DEFAULT_SEVERITY_CONFIG } from "@/lib/severity-engine";
 import { ShopFloorInspectionForm } from "@/components/ShopFloorInspectionForm";
 import { AlertTriangle, QrCode } from "lucide-react";
 
@@ -12,28 +14,35 @@ export default async function InspectWorkCenterPage({
 }) {
   const { workCenterSlug } = await params;
 
-  const [workCenter, allWorkCenters, parts] = await Promise.all([
+  const [workCenter, allWorkCenters, parts, plantConfig] = await Promise.all([
     prisma.workCenter.findUnique({ where: { slug: workCenterSlug } }),
     prisma.workCenter.findMany({
       where: { active: true },
       orderBy: { code: "asc" },
     }),
     prisma.part.findMany({ orderBy: { partNumber: "asc" } }),
+    prisma.plantConfig
+      .findUnique({ where: { id: "default" } })
+      .catch(() => null),
   ]);
+
+  const severityConfig = plantConfig
+    ? toSeverityConfig(plantConfig)
+    : DEFAULT_SEVERITY_CONFIG;
 
   if (!workCenter) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+      <div className="rounded-2xl border-2 border-slate-300 bg-white p-6 text-center text-slate-950 shadow-xs space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
           <AlertTriangle className="h-6 w-6" />
         </div>
         <div>
-          <h1 className="text-lg font-bold text-slate-900">
+          <h1 className="text-lg font-extrabold text-slate-950">
             Work Center Not Found
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-700">
             No active station matches slug{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-xs">
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-xs font-bold text-slate-950">
               {workCenterSlug}
             </code>
             . Select a valid shop floor station below:
@@ -44,18 +53,18 @@ export default async function InspectWorkCenterPage({
             <Link
               key={wc.id}
               href={`/inspect/${wc.slug}`}
-              className="rounded-xl border border-slate-200 p-3 hover:border-slate-900 hover:bg-slate-50 transition-colors"
+              className="rounded-xl border-2 border-slate-300 bg-white p-3 hover:border-slate-950 hover:bg-slate-50 transition-colors"
             >
-              <p className="font-mono-num text-xs font-bold text-slate-900">
+              <p className="font-mono-num text-xs font-bold text-slate-950">
                 {wc.code} • /inspect/{wc.slug}
               </p>
-              <p className="text-xs text-slate-600">{wc.name}</p>
+              <p className="text-xs font-medium text-slate-700">{wc.name}</p>
             </Link>
           ))}
         </div>
         <Link
           href="/qr"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-sky-700 hover:underline"
+          className="inline-flex items-center gap-2 text-xs font-bold text-sky-700 hover:underline"
         >
           <QrCode className="h-4 w-4" />
           Open Printable QR Station Directory
@@ -69,6 +78,7 @@ export default async function InspectWorkCenterPage({
       workCenter={workCenter}
       allWorkCenters={allWorkCenters}
       parts={parts}
+      severityConfig={severityConfig}
     />
   );
 }

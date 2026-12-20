@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -70,6 +71,8 @@ model DefectLog {
   updatedAt            DateTime      @updatedAt
 
   smsAlerts            SmsAlertLog[]
+  auditEvents          AuditEvent[]
+  webhookLogs          WebhookEventLog[]
 
   @@index([createdAt])
   @@index([workCenterId])
@@ -95,4 +98,49 @@ model SmsAlertLog {
 
   @@index([createdAt])
   @@index([defectLogId])
+}
+
+model PlantConfig {
+  id                 String   @id @default("default")
+  plantName          String   @default("Plant 04 — Precision Manufacturing")
+  monthlyRevenue     Float    @default(1850000)
+  standardCogsRatio  Float    @default(0.64)
+  criticalThreshold  Int      @default(70)
+  majorThreshold     Int      @default(40)
+  ctsPartWeight      Int      @default(20)
+  safetyImpactWeight Int      @default(25)
+  lineStopWeight     Int      @default(20)
+  defectWeightsJson  String   @default("{}")
+  erpWebhookUrl      String   @default("https://erp.plant04.internal/sap/opu/odata/sap/API_QUALITY_NOTIFICATION")
+  updatedAt          DateTime @updatedAt
+}
+
+model AuditEvent {
+  id           String    @id @default(cuid())
+  defectLogId  String
+  defectLog    DefectLog @relation(fields: [defectLogId], references: [id], onDelete: Cascade)
+  eventType    String
+  actor        String
+  summary      String
+  metadataJson String    @default("{}")
+  createdAt    DateTime  @default(now())
+
+  @@index([defectLogId])
+  @@index([createdAt])
+}
+
+model WebhookEventLog {
+  id           String    @id @default(cuid())
+  defectLogId  String
+  defectLog    DefectLog @relation(fields: [defectLogId], references: [id], onDelete: Cascade)
+  targetSystem String
+  endpointUrl  String
+  eventName    String
+  payloadJson  String
+  httpStatus   Int       @default(202)
+  latencyMs    Int       @default(84)
+  createdAt    DateTime  @default(now())
+
+  @@index([defectLogId])
+  @@index([createdAt])
 }

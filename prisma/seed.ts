@@ -1,10 +1,23 @@
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import crypto from "crypto";
+import { prisma as defaultPrisma } from "../src/lib/prisma";
 import { calculateSeverity } from "../src/lib/severity-engine";
 import { calculateDispositionCost } from "../src/lib/cost-engine";
-import { getDefectTypeLabel, getShiftLabel, type DispositionStatus } from "../src/lib/constants";
-
-const prisma = new PrismaClient();
+import {
+  getDefectTypeLabel,
+  getShiftLabel,
+  type DispositionStatus,
+} from "../src/lib/constants";
+import {
+  getDefaultDefectWeights,
+  toSeverityConfig,
+} from "../src/lib/plant-config";
+import {
+  buildSapQmNotificationPayload,
+  buildSlackOpsPayload,
+  DEFAULT_ERP_WEBHOOK_URL,
+  DEFAULT_SLACK_WEBHOOK_URL,
+} from "../src/lib/enterprise-sync";
 
 // Deterministic PRNG (Mulberry32) for consistent, reproducible 30-day dataset
 function createRng(seed: number) {
@@ -21,7 +34,10 @@ function pick<T>(rng: () => number, list: readonly T[]): T {
   return list[Math.floor(rng() * list.length)];
 }
 
-function weightedPick<T>(rng: () => number, entries: Array<{ item: T; weight: number }>): T {
+function weightedPick<T>(
+  rng: () => number,
+  entries: Array<{ item: T; weight: number }>
+): T {
   const total = entries.reduce((sum, e) => sum + e.weight, 0);
   let r = rng() * total;
   for (const entry of entries) {
@@ -134,14 +150,60 @@ const DISPOSITION_NOTES: Record<string, string[]> = {
   ],
 };
 
-async function main() {
+export interface SeedSummary {
+  workCenters: number;
+  parts: number;
+  defects: number;
+  alerts: number;
+  webhooks: number;
+  auditEvents: number;
+}
+
+export async function seedDatabase(
+  client: PrismaClient = defaultPrisma
+): Promise<SeedSummary> {
   console.log("Seeding QA-102 Quality Command Center database...");
 
   // Clear existing data cleanly in dependency order
-  await prisma.smsAlertLog.deleteMany();
-  await prisma.defectLog.deleteMany();
-  await prisma.part.deleteMany();
-  await prisma.workCenter.deleteMany();
+  await client.webhookEventLog.deleteMany();
+  await client.auditEvent.deleteMany();
+  await client.smsAlertLog.deleteMany();
+  await client.defectLog.deleteMany();
+  await client.part.deleteMany();
+  await client.workCenter.deleteMany();
+
+  // 0. Seed / reset default PlantConfig
+  const defaultWeightsJson = JSON.stringify(getDefaultDefectWeights());
+  const plantConfig = await client.plantConfig.upsert({
+    where: { id: "default" },
+    update: {
+      plantName: "Plant 04 — Precision Manufacturing",
+      monthlyRevenue: 1850000,
+      standardCogsRatio: 0.64,
+      criticalThreshold: 70,
+      majorThreshold: 40,
+      ctsPartWeight: 20,
+      safetyImpactWeight: 25,
+      lineStopWeight: 20,
+      defectWeightsJson: defaultWeightsJson,
+      erpWebhookUrl: DEFAULT_ERP_WEBHOOK_URL,
+    },
+    create: {
+      id: "default",
+      plantName: "Plant 04 — Precision Manufacturing",
+      monthlyRevenue: 1850000,
+      standardCogsRatio: 0.64,
+      criticalThreshold: 70,
+      majorThreshold: 40,
+      ctsPartWeight: 20,
+      safetyImpactWeight: 25,
+      lineStopWeight: 20,
+      defectWeightsJson: defaultWeightsJson,
+      erpWebhookUrl: DEFAULT_ERP_WEBHOOK_URL,
+    },
+  });
+
+  const severityConfig = toSeverityConfig(plantConfig);
 
   // 1. Work Centers
   const workCentersData = [
@@ -202,7 +264,7 @@ async function main() {
   ];
 
   const workCenters = await Promise.all(
-    workCentersData.map((wc) => prisma.workCenter.create({ data: wc }))
+    workCentersData.map((wc) => client.workCenter.create({ data: wc }))
   );
 
   // 2. Parts
@@ -274,7 +336,7 @@ async function main() {
   ];
 
   const parts = await Promise.all(
-    partsData.map((p) => prisma.part.create({ data: p }))
+    partsData.map((p) => client.part.create({ data: p }))
   );
 
   // 3. Generate 30 days of realistic manufacturing defects
@@ -282,7 +344,311 @@ async function main() {
   const now = new Date();
   let ticketCounter = 1001;
   let totalCreated = 0;
-  let totalAlerts = 0;
+  let wc04HasActiveCriticalLineStop = false;
+
+  const smsRows: Array<{
+    defectLogId: string;
+    recipientName: string;
+    recipientPhone: string;
+    provider: string;
+    messageSid: string;
+    messageBody: string;
+    status: string;
+    acknowledgedBy: string | null;
+    acknowledgedAt: Date | null;
+    createdAt: Date;
+  }> = [];
+
+  const auditRows: Array<{
+    defectLogId: string;
+    eventType: string;
+    actor: string;
+    summary: string;
+    metadataJson: string;
+    createdAt: Date;
+  }> = [];
+
+  const webhookRows: Array<{
+    defectLogId: string;
+    targetSystem: string;
+    endpointUrl: string;
+    eventName: string;
+    payloadJson: string;
+    httpStatus: number;
+    latencyMs: number;
+    createdAt: Date;
+  }> = [];
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+  function appendSideEffects(params: {
+    defectId: string;
+    ticketNumber: string;
+    lotNumber: string;
+    workCenter: (typeof workCenters)[number];
+    part: (typeof parts)[number];
+    operatorName: string;
+    shift: string;
+    defectType: string;
+    quantityAffected: number;
+    measurementDeviation: string | null;
+    safetyImpact: boolean;
+    lineStopRequired: boolean;
+    notes: string;
+    sev: ReturnType<typeof calculateSeverity>;
+    dispositionStatus: DispositionStatus;
+    dispositionBy: string | null;
+    dispositionAt: Date | null;
+    dispositionNotes: string | null;
+    reworkMinutes: number;
+    cost: ReturnType<typeof calculateDispositionCost>;
+    createdAt: Date;
+    daysAgo: number;
+    forceUnacked?: boolean;
+  }) {
+    const {
+      defectId,
+      ticketNumber,
+      lotNumber,
+      workCenter,
+      part,
+      operatorName,
+      shift,
+      defectType,
+      quantityAffected,
+      measurementDeviation,
+      safetyImpact,
+      lineStopRequired,
+      notes,
+      sev,
+      dispositionStatus,
+      dispositionBy,
+      dispositionAt,
+      dispositionNotes,
+      reworkMinutes,
+      cost,
+      createdAt,
+      daysAgo,
+      forceUnacked,
+    } = params;
+
+    // Audit 1: LOGGED
+    auditRows.push({
+      defectLogId: defectId,
+      eventType: "LOGGED",
+      actor: operatorName,
+      summary: `Logged ${ticketNumber} at ${workCenter.code} (${part.partNumber} × ${quantityAffected} pcs)`,
+      metadataJson: JSON.stringify({
+        workCenterCode: workCenter.code,
+        partNumber: part.partNumber,
+        lotNumber,
+        quantityAffected,
+      }),
+      createdAt,
+    });
+
+    // Audit 2: SCORED
+    auditRows.push({
+      defectLogId: defectId,
+      eventType: "SCORED",
+      actor: "Severity Engine",
+      summary: `Scored ${sev.score}/100 (${sev.severity}) across ${sev.factors.length} risk factors`,
+      metadataJson: JSON.stringify({
+        score: sev.score,
+        severity: sev.severity,
+        factors: sev.factors,
+      }),
+      createdAt: new Date(createdAt.getTime() + 1000),
+    });
+
+    const sapInput = {
+      ticketNumber,
+      lotNumber,
+      workCenterCode: workCenter.code,
+      workCenterName: workCenter.name,
+      partNumber: part.partNumber,
+      partName: part.name,
+      customer: part.customer,
+      shift,
+      operatorName,
+      defectType,
+      quantityAffected,
+      measurementDeviation,
+      severity: sev.severity,
+      severityScore: sev.score,
+      safetyImpact,
+      lineStopRequired,
+      dispositionStatus,
+      dispositionBy,
+      dispositionNotes,
+      reworkMinutes,
+      scrapMaterialCost: cost.scrapMaterialCost,
+      reworkLaborCost: cost.reworkLaborCost,
+      totalCostImpact: cost.totalCostImpact,
+      notes,
+      createdAt,
+    };
+
+    // Critical SMS + Outbound Webhooks
+    if (sev.severity === "CRITICAL") {
+      const messageSid = `SM${crypto.randomBytes(16).toString("hex")}`;
+      const messageBody = [
+        `[QA-102 CRITICAL] ${ticketNumber}`,
+        `${workCenter.code} (${workCenter.name}) • ${getShiftLabel(shift)}`,
+        `Part: ${part.partNumber} (${part.name}) × ${quantityAffected} pcs`,
+        `Defect: ${getDefectTypeLabel(defectType)} | Severity Score: ${sev.score}/100`,
+        `Action: Immediate containment & MRB disposition -> ${appUrl}/disposition?ticket=${ticketNumber}`,
+      ].join("\n");
+
+      const isAcknowledged =
+        !forceUnacked && (daysAgo >= 2 || (daysAgo === 1 && rng() < 0.5));
+      const acknowledgedAt = isAcknowledged
+        ? new Date(createdAt.getTime() + (4 + Math.floor(rng() * 18)) * 60_000)
+        : null;
+
+      smsRows.push({
+        defectLogId: defectId,
+        recipientName: workCenter.shiftLeadName,
+        recipientPhone: workCenter.shiftLeadPhone,
+        provider: "TWILIO_SIMULATED",
+        messageSid,
+        messageBody,
+        status: "DELIVERED",
+        acknowledgedBy: isAcknowledged ? workCenter.shiftLeadName : null,
+        acknowledgedAt,
+        createdAt: new Date(createdAt.getTime() + 2000),
+      });
+
+      // Audit 3: SMS_DISPATCHED
+      auditRows.push({
+        defectLogId: defectId,
+        eventType: "SMS_DISPATCHED",
+        actor: "Twilio Escalation Engine",
+        summary: `Dispatched Critical SMS to ${workCenter.shiftLeadName} (${workCenter.shiftLeadPhone})`,
+        metadataJson: JSON.stringify({
+          messageSid,
+          provider: "TWILIO_SIMULATED",
+          recipientName: workCenter.shiftLeadName,
+        }),
+        createdAt: new Date(createdAt.getTime() + 2000),
+      });
+
+      if (isAcknowledged && acknowledgedAt) {
+        auditRows.push({
+          defectLogId: defectId,
+          eventType: "SMS_ACKNOWLEDGED",
+          actor: workCenter.shiftLeadName,
+          summary: `Shift lead acknowledged escalation SMS (${messageSid.slice(0, 12)}…)`,
+          metadataJson: JSON.stringify({ messageSid }),
+          createdAt: acknowledgedAt,
+        });
+      }
+
+      // Critical Webhooks: SAP_ERP_QM + SLACK_OPS
+      webhookRows.push({
+        defectLogId: defectId,
+        targetSystem: "SAP_ERP_QM",
+        endpointUrl: plantConfig.erpWebhookUrl,
+        eventName: "CRITICAL_ESCALATION",
+        payloadJson: JSON.stringify(
+          buildSapQmNotificationPayload({
+            ...sapInput,
+            dispositionStatus: "PENDING",
+            dispositionBy: null,
+            scrapMaterialCost: 0,
+            reworkLaborCost: 0,
+            totalCostImpact: 0,
+          }),
+          null,
+          2
+        ),
+        httpStatus: 202,
+        latencyMs: 68 + Math.floor(rng() * 64),
+        createdAt: new Date(createdAt.getTime() + 2500),
+      });
+
+      webhookRows.push({
+        defectLogId: defectId,
+        targetSystem: "SLACK_OPS",
+        endpointUrl: DEFAULT_SLACK_WEBHOOK_URL,
+        eventName: "CRITICAL_ESCALATION",
+        payloadJson: JSON.stringify(
+          buildSlackOpsPayload(
+            {
+              ...sapInput,
+              dispositionStatus: "PENDING",
+              totalCostImpact: 0,
+            },
+            "CRITICAL_ESCALATION"
+          ),
+          null,
+          2
+        ),
+        httpStatus: 200,
+        latencyMs: 42 + Math.floor(rng() * 48),
+        createdAt: new Date(createdAt.getTime() + 3000),
+      });
+    }
+
+    // Dispositioned Audit + Webhooks
+    if (dispositionStatus !== "PENDING" && dispositionBy && dispositionAt) {
+      auditRows.push({
+        defectLogId: defectId,
+        eventType: "DISPOSITIONED",
+        actor: dispositionBy,
+        summary: `MRB disposition set to ${dispositionStatus} — Total CoQ $${cost.totalCostImpact.toFixed(2)}`,
+        metadataJson: JSON.stringify({
+          dispositionStatus,
+          reworkMinutes,
+          scrapMaterialCost: cost.scrapMaterialCost,
+          reworkLaborCost: cost.reworkLaborCost,
+          totalCostImpact: cost.totalCostImpact,
+        }),
+        createdAt: dispositionAt,
+      });
+
+      webhookRows.push({
+        defectLogId: defectId,
+        targetSystem: "SAP_ERP_QM",
+        endpointUrl: plantConfig.erpWebhookUrl,
+        eventName: "MRB_DISPOSITION_POSTED",
+        payloadJson: JSON.stringify(
+          buildSapQmNotificationPayload({
+            ...sapInput,
+            createdAt: dispositionAt,
+          }),
+          null,
+          2
+        ),
+        httpStatus: 202,
+        latencyMs: 74 + Math.floor(rng() * 72),
+        createdAt: new Date(dispositionAt.getTime() + 1000),
+      });
+
+      if (sev.severity === "CRITICAL" || cost.totalCostImpact >= 500) {
+        webhookRows.push({
+          defectLogId: defectId,
+          targetSystem: "SLACK_OPS",
+          endpointUrl: DEFAULT_SLACK_WEBHOOK_URL,
+          eventName: "MRB_DISPOSITION_POSTED",
+          payloadJson: JSON.stringify(
+            buildSlackOpsPayload(
+              {
+                ...sapInput,
+                createdAt: dispositionAt,
+              },
+              "MRB_DISPOSITION_POSTED"
+            ),
+            null,
+            2
+          ),
+          httpStatus: 200,
+          latencyMs: 45 + Math.floor(rng() * 45),
+          createdAt: new Date(dispositionAt.getTime() + 1500),
+        });
+      }
+    }
+  }
 
   for (let daysAgo = 29; daysAgo >= 0; daysAgo--) {
     const dayDate = new Date(now);
@@ -296,14 +662,12 @@ async function main() {
       : 4 + Math.floor(rng() * 3);
 
     for (let i = 0; i < countForDay; i++) {
-      // Slightly heavier defect volume on Shift 2 & Shift 3 (realistic changeover/fatigue effect)
       const shift = weightedPick(rng, [
         { item: "SHIFT_1", weight: 28 },
         { item: "SHIFT_2", weight: 38 },
         { item: "SHIFT_3", weight: 34 },
       ]);
 
-      // Set realistic timestamp within shift window
       const createdAt = new Date(dayDate);
       let hour = 8;
       if (shift === "SHIFT_1") hour = 6 + Math.floor(rng() * 8);
@@ -314,7 +678,6 @@ async function main() {
         createdAt.setTime(now.getTime() - Math.floor(rng() * 180 + 10) * 60_000);
       }
 
-      // Weight work centers (WC-04 and WC-03 are higher complexity precision/weld cells)
       const workCenter = weightedPick(rng, [
         { item: workCenters[0], weight: 16 }, // WC-01
         { item: workCenters[1], weight: 14 }, // WC-02
@@ -324,30 +687,28 @@ async function main() {
         { item: workCenters[5], weight: 11 }, // WC-06
       ]);
 
-      // Pick part matched realistically to work center
       let part = pick(rng, parts);
       if (workCenter.code === "WC-04") {
         part = weightedPick(rng, [
-          { item: parts[0], weight: 35 }, // Hydraulic Manifold Block
-          { item: parts[1], weight: 25 }, // Turbine Housing Flange
-          { item: parts[4], weight: 20 }, // Gearbox Cover Casting
-          { item: parts[5], weight: 20 }, // Drive Shaft Coupling
+          { item: parts[0], weight: 35 },
+          { item: parts[1], weight: 25 },
+          { item: parts[4], weight: 20 },
+          { item: parts[5], weight: 20 },
         ]);
       } else if (workCenter.code === "WC-02") {
         part = weightedPick(rng, [
-          { item: parts[6], weight: 50 }, // Stamped Bracket
-          { item: parts[2], weight: 30 }, // Steering Knuckle
+          { item: parts[6], weight: 50 },
+          { item: parts[2], weight: 30 },
           { item: parts[4], weight: 20 },
         ]);
       } else if (workCenter.code === "WC-05") {
         part = weightedPick(rng, [
           { item: parts[0], weight: 35 },
-          { item: parts[3], weight: 45 }, // High-Pressure Valve Cartridge
+          { item: parts[3], weight: 45 },
           { item: parts[7], weight: 20 },
         ]);
       }
 
-      // Pick defect type correlated to work center
       let defectType: string;
       if (workCenter.code === "WC-04" || workCenter.code === "WC-01") {
         defectType = weightedPick(rng, [
@@ -387,7 +748,6 @@ async function main() {
         ]);
       }
 
-      // Quantity affected (1-4 most common, occasional larger lot escapes)
       const quantityAffected = weightedPick(rng, [
         { item: 1, weight: 28 },
         { item: 2, weight: 20 },
@@ -410,19 +770,21 @@ async function main() {
         (quantityAffected >= 12 && rng() < 0.45) ||
         (highRiskDefect && rng() < 0.2);
 
-      // Run authentic severity scoring engine
-      const sev = calculateSeverity({
-        defectType,
-        quantityAffected,
-        safetyImpact,
-        lineStopRequired,
-        partCriticalToSafety: part.criticalToSafety,
-        unitMaterialCost: part.unitMaterialCost,
-      });
+      const sev = calculateSeverity(
+        {
+          defectType,
+          quantityAffected,
+          safetyImpact,
+          lineStopRequired,
+          partCriticalToSafety: part.criticalToSafety,
+          unitMaterialCost: part.unitMaterialCost,
+        },
+        severityConfig
+      );
 
-      // Determine disposition: older items mostly closed; recent 2 days leave ~60% pending for live demo
       let dispositionStatus: DispositionStatus = "PENDING";
-      const keepPending = daysAgo <= 1 ? rng() < 0.62 : daysAgo <= 3 ? rng() < 0.18 : rng() < 0.04;
+      const keepPending =
+        daysAgo <= 1 ? rng() < 0.62 : daysAgo <= 3 ? rng() < 0.18 : rng() < 0.04;
 
       if (!keepPending) {
         if (defectType === "STRUCTURAL_CRACK" || sev.severity === "CRITICAL") {
@@ -448,16 +810,15 @@ async function main() {
 
       let reworkMinutes = 0;
       if (dispositionStatus === "REWORK") {
-        // Realistic variation around standard rework minutes
         const factor = 0.75 + rng() * 0.65;
         reworkMinutes = Math.max(
           15,
           Math.round(part.standardReworkMinutes * quantityAffected * factor)
         );
       } else if (dispositionStatus === "SCRAP") {
-        reworkMinutes = 15; // Triage & MRB red-tag handling
+        reworkMinutes = 15;
       } else if (dispositionStatus === "USE_AS_IS") {
-        reworkMinutes = rng() < 0.4 ? 10 : 0; // Optional engineering review
+        reworkMinutes = rng() < 0.4 ? 10 : 0;
       }
 
       const cost = calculateDispositionCost({
@@ -476,33 +837,44 @@ async function main() {
       const dateStamp = createdAt.toISOString().slice(2, 10).replace(/-/g, "");
       const lotSuffix = shift === "SHIFT_1" ? "A" : shift === "SHIFT_2" ? "B" : "C";
       const ticketNumber = `NCR-2026-${String(ticketCounter++).padStart(4, "0")}`;
+      const operatorName = pick(rng, OPERATORS);
+      const measurementDeviation = pick(
+        rng,
+        DEVIATION_SAMPLES[defectType] ?? ["OOT"]
+      );
+      const notes = pick(
+        rng,
+        DEFECT_NOTES[defectType] ?? ["Defect logged at station."]
+      );
+      const dispositionBy =
+        dispositionStatus === "PENDING" ? null : pick(rng, LEADS);
+      const dispositionNotes =
+        dispositionStatus === "PENDING"
+          ? null
+          : pick(rng, DISPOSITION_NOTES[dispositionStatus] ?? ["Closed by MRB."]);
 
-      const defectRecord = await prisma.defectLog.create({
+      const defectRecord = await client.defectLog.create({
         data: {
           ticketNumber,
           lotNumber: `LOT-${dateStamp}-${lotSuffix}`,
           workCenterId: workCenter.id,
           partId: part.id,
-          operatorName: pick(rng, OPERATORS),
+          operatorName,
           shift,
           defectType,
           quantityAffected,
-          measurementDeviation: pick(rng, DEVIATION_SAMPLES[defectType] ?? ["OOT"]),
+          measurementDeviation,
           safetyImpact,
           lineStopRequired,
-          notes: pick(rng, DEFECT_NOTES[defectType] ?? ["Defect logged at station."]),
+          notes,
           photoUrl: rng() < 0.72 ? PHOTO_BY_DEFECT[defectType] : null,
           severityScore: sev.score,
           severity: sev.severity,
           severityRationale: JSON.stringify(sev.factors),
           dispositionStatus,
-          dispositionBy:
-            dispositionStatus === "PENDING" ? null : pick(rng, LEADS),
+          dispositionBy,
           dispositionAt,
-          dispositionNotes:
-            dispositionStatus === "PENDING"
-              ? null
-              : pick(rng, DISPOSITION_NOTES[dispositionStatus] ?? ["Closed by MRB."]),
+          dispositionNotes,
           reworkMinutes,
           scrapMaterialCost: cost.scrapMaterialCost,
           reworkLaborCost: cost.reworkLaborCost,
@@ -513,49 +885,179 @@ async function main() {
 
       totalCreated++;
 
-      // Create simulated Twilio SMS alert for every Critical defect
-      if (sev.severity === "CRITICAL") {
-        const messageSid = `SM${crypto.randomBytes(16).toString("hex")}`;
-        const messageBody = [
-          `[QA-102 CRITICAL] ${defectRecord.ticketNumber}`,
-          `${workCenter.code} (${workCenter.name}) • ${getShiftLabel(shift)}`,
-          `Part: ${part.partNumber} (${part.name}) × ${quantityAffected} pcs`,
-          `Defect: ${getDefectTypeLabel(defectType)} | Severity Score: ${sev.score}/100`,
-          `Action: Immediate containment & MRB disposition -> http://localhost:3000/disposition?ticket=${defectRecord.ticketNumber}`,
-        ].join("\n");
-
-        const isAcknowledged = daysAgo >= 2 || (daysAgo === 1 && rng() < 0.5);
-        await prisma.smsAlertLog.create({
-          data: {
-            defectLogId: defectRecord.id,
-            recipientName: workCenter.shiftLeadName,
-            recipientPhone: workCenter.shiftLeadPhone,
-            provider: "TWILIO_SIMULATED",
-            messageSid,
-            messageBody,
-            status: "DELIVERED",
-            acknowledgedBy: isAcknowledged ? workCenter.shiftLeadName : null,
-            acknowledgedAt: isAcknowledged
-              ? new Date(createdAt.getTime() + (4 + Math.floor(rng() * 18)) * 60_000)
-              : null,
-            createdAt: new Date(createdAt.getTime() + 2000),
-          },
-        });
-        totalAlerts++;
+      if (
+        workCenter.code === "WC-04" &&
+        daysAgo <= 1 &&
+        dispositionStatus === "PENDING" &&
+        sev.severity === "CRITICAL" &&
+        lineStopRequired
+      ) {
+        wc04HasActiveCriticalLineStop = true;
       }
+
+      appendSideEffects({
+        defectId: defectRecord.id,
+        ticketNumber: defectRecord.ticketNumber,
+        lotNumber: defectRecord.lotNumber,
+        workCenter,
+        part,
+        operatorName,
+        shift,
+        defectType,
+        quantityAffected,
+        measurementDeviation,
+        safetyImpact,
+        lineStopRequired,
+        notes,
+        sev,
+        dispositionStatus,
+        dispositionBy,
+        dispositionAt,
+        dispositionNotes,
+        reworkMinutes,
+        cost,
+        createdAt,
+        daysAgo,
+      });
     }
   }
 
+  // Guarantee WC-04 has at least 1 recent active lineStopRequired pending Critical defect
+  if (!wc04HasActiveCriticalLineStop) {
+    const wc04 = workCenters.find((w) => w.code === "WC-04") ?? workCenters[3];
+    const manifoldPart = parts.find((p) => p.partNumber === "PN-4820-AL") ?? parts[0];
+    const spotlightCreatedAt = new Date(now.getTime() - 28 * 60_000);
+    const dateStamp = spotlightCreatedAt.toISOString().slice(2, 10).replace(/-/g, "");
+    const ticketNumber = `NCR-2026-${String(ticketCounter++).padStart(4, "0")}`;
+    const defectType = "STRUCTURAL_CRACK";
+    const quantityAffected = 4;
+    const safetyImpact = true;
+    const lineStopRequired = true;
+
+    const sev = calculateSeverity(
+      {
+        defectType,
+        quantityAffected,
+        safetyImpact,
+        lineStopRequired,
+        partCriticalToSafety: manifoldPart.criticalToSafety,
+        unitMaterialCost: manifoldPart.unitMaterialCost,
+      },
+      severityConfig
+    );
+
+    const cost = calculateDispositionCost({
+      dispositionStatus: "PENDING",
+      quantityAffected,
+      unitMaterialCost: manifoldPart.unitMaterialCost,
+      hourlyLaborRate: wc04.hourlyLaborRate,
+      reworkMinutes: 0,
+    });
+
+    const operatorName = "J. Morales (OP-1042)";
+    const shift = "SHIFT_2";
+    const measurementDeviation = "+0.22mm port wall fracture";
+    const notes =
+      "Active containment alert: Stress fracture & +0.22mm bore OOT identified on 5-Axis CNC Milling Cell 4 during in-process CMM check. Cell halted pending urgent MRB disposition.";
+
+    const spotlightDefect = await client.defectLog.create({
+      data: {
+        ticketNumber,
+        lotNumber: `LOT-${dateStamp}-B`,
+        workCenterId: wc04.id,
+        partId: manifoldPart.id,
+        operatorName,
+        shift,
+        defectType,
+        quantityAffected,
+        measurementDeviation,
+        safetyImpact,
+        lineStopRequired,
+        notes,
+        photoUrl: "/uploads/samples/bore-oot.svg",
+        severityScore: sev.score,
+        severity: sev.severity,
+        severityRationale: JSON.stringify(sev.factors),
+        dispositionStatus: "PENDING",
+        dispositionBy: null,
+        dispositionAt: null,
+        dispositionNotes: null,
+        reworkMinutes: 0,
+        scrapMaterialCost: 0,
+        reworkLaborCost: 0,
+        totalCostImpact: 0,
+        createdAt: spotlightCreatedAt,
+      },
+    });
+
+    totalCreated++;
+
+    appendSideEffects({
+      defectId: spotlightDefect.id,
+      ticketNumber: spotlightDefect.ticketNumber,
+      lotNumber: spotlightDefect.lotNumber,
+      workCenter: wc04,
+      part: manifoldPart,
+      operatorName,
+      shift,
+      defectType,
+      quantityAffected,
+      measurementDeviation,
+      safetyImpact,
+      lineStopRequired,
+      notes,
+      sev,
+      dispositionStatus: "PENDING",
+      dispositionBy: null,
+      dispositionAt: null,
+      dispositionNotes: null,
+      reworkMinutes: 0,
+      cost,
+      createdAt: spotlightCreatedAt,
+      daysAgo: 0,
+      forceUnacked: true,
+    });
+  }
+
+  // Batch-insert SMS alerts, AuditEvents, and WebhookEventLogs for fast local & Turso execution
+  if (smsRows.length > 0) {
+    await client.smsAlertLog.createMany({ data: smsRows });
+  }
+  if (auditRows.length > 0) {
+    await client.auditEvent.createMany({ data: auditRows });
+  }
+  if (webhookRows.length > 0) {
+    await client.webhookEventLog.createMany({ data: webhookRows });
+  }
+
+  const summary: SeedSummary = {
+    workCenters: workCenters.length,
+    parts: parts.length,
+    defects: totalCreated,
+    alerts: smsRows.length,
+    webhooks: webhookRows.length,
+    auditEvents: auditRows.length,
+  };
+
   console.log(
-    `Seed complete: ${workCenters.length} work centers, ${parts.length} parts, ${totalCreated} defect logs (30 days), ${totalAlerts} simulated Twilio SMS alerts.`
+    `Seed complete: ${summary.workCenters} work centers, ${summary.parts} parts, ${summary.defects} defect logs (30 days), ${summary.alerts} Twilio SMS alerts, ${summary.auditEvents} audit events, ${summary.webhooks} enterprise webhook logs.`
   );
+
+  return summary;
 }
 
-main()
-  .catch((err) => {
-    console.error("Seed failed:", err);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+const isDirectExecution =
+  typeof process !== "undefined" &&
+  Array.isArray(process.argv) &&
+  Boolean(process.argv[1]?.replace(/\\/g, "/").match(/(^|\/)prisma\/seed\.ts$/));
+
+if (isDirectExecution) {
+  seedDatabase(defaultPrisma)
+    .catch((err) => {
+      console.error("Seed failed:", err);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await defaultPrisma.$disconnect();
+    });
+}
