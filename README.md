@@ -107,7 +107,8 @@ flowchart LR
 ```
 
 ### Design System & Architecture Decision Records
-- **FDE Suite Design Specification (`DESIGN.md`):** See **[`DESIGN.md`](./DESIGN.md)** for the complete Clean Light-Mode SaaS token spec, **Dynamic Customer White-Label Theming** (Current Tools Amber `#D97706`, Granite Flow Controls Crimson `#BE123C`, Apex Precision Cobalt `#1D4ED8`), **3-Zone Master-Detail Desktop Shell**, **Zero-Login Mobile Surface**, **Native SMS Messaging Thread**, and the **4 Signature AI-Native Interaction Patterns** (Confidence-Flagged Extraction, Staged Write-Back HITL, Plain-English View & Rule Editing, and Inline Provenance).
+- **Antigravity UI/UX Design Playbook (`ANTIGRAVITY_DESIGN.md`):** See **[`ANTIGRAVITY_DESIGN.md`](./ANTIGRAVITY_DESIGN.md)** for the practical developer & agent UI contract (exact CSS tokens, white-label tenant variables, Tailwind component recipes, anti-slop redlines, and pre-ship visual QA checklist for all future screens).
+- **FDE Suite Design Specification (`DESIGN.md`):** See **[`DESIGN.md`](./DESIGN.md)** for the machine-readable YAML token spec, **Dynamic Customer White-Label Theming** (Current Tools Amber `#D97706`, Granite Flow Controls Crimson `#BE123C`, Apex Precision Cobalt `#1D4ED8`), **3-Zone Master-Detail Desktop Shell**, **Zero-Login Mobile Surface**, **Native SMS Messaging Thread**, and the **4 Signature AI-Native Interaction Patterns** (Confidence-Flagged Extraction, Staged Write-Back HITL, Plain-English View & Rule Editing, and Inline Provenance).
 - **Architecture Decision Records (`docs/ADR.md`):** See **[`docs/ADR.md`](docs/ADR.md)** for full Context -> Decision -> Trade-off rationale:
   - **ADR-001:** Persona-Aware Dual Surface Architecture (3-Zone Executive Command Shell vs. Zero-Chrome Mobile Shop-Floor Intake)
   - **ADR-002:** Zero-Login QR-Bound Intake over Authenticated Operator Portals
