@@ -38,10 +38,30 @@ className="bg-[var(--brand,#D97706)] hover:bg-[var(--brand-hover,#B45309)] text-
 ```
 
 ### Typography Classes (`src/app/globals.css`)
-- **`.font-display-serif`**: `Georgia, "Iowan Old Style", Cambria, "Times New Roman", serif` — use for every desktop page header (`text-2xl font-semibold tracking-tight text-slate-900 font-display-serif`).
+- **`.font-display-serif`**: `Georgia, "Iowan Old Style", Cambria, "Times New Roman", serif` — standardized on every desktop `<h1>` header (`text-2xl sm:text-[28px] font-normal tracking-tight text-slate-900 font-display-serif`).
 - **`.micro-label`**: `11px`, `font-weight: 600`, `uppercase`, `letter-spacing: 0.06em`, `#6B7280` — use for KPI labels, drawer section titles, and inline provenance tags.
 - **`.font-mono-num`**: Monospace + `font-variant-numeric: tabular-nums` — mandatory on all currency amounts, bps deltas, severity scores, NCR ticket IDs, measurement deviations, timestamps, and ms latencies.
-- **`.pulse-dot-stop`**: Subtle rose pulse animation reserved **strictly** for active `LINE STOP` indicators.
+- **`.pulse-dot-stop`**: Subtle rose pulse animation reserved **strictly** for active `LINE STOP` indicators (automatically disabled under `prefers-reduced-motion: reduce`).
+
+### Zero-Dependency CSS Motion Contract (`src/app/globals.css`)
+Inspired by `transitions.dev`, `beUI`, `BoardUI`, and `anime` SVG path-drawing — **0 runtime animation dependencies**. Never use sloppy `transition-all`; always use targeted property transitions or the shared `.t-*` primitives:
+
+- **Physics Tokens on `:root`**:
+  - `--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1)`
+  - `--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)`
+  - `--dur-fast: 140ms` | `--dur-base: 220ms`
+
+| Utility Class | Behavior | Where to Apply |
+| :--- | :--- | :--- |
+| `.t-press` | Targeted `140ms` transform/color transition + `scale(0.98)` active press | All interactive buttons, segmented pills, filter chips, selectable cards/rows |
+| `.t-focus` | `:focus-visible` `2px solid var(--brand, #d97706)` ring (`outline-offset: 2px`) | All buttons, links, tabs, selectable master rows, and floor-map cells |
+| `.t-panel-swap` | `200ms` fade + `4px` rise (`key={selectedId}`) | Zone C detail drawers when switching selected part, NCR, SMS alert, or webhook |
+| `.t-drawer-in` | `220ms` fade + `-4px` slide-in | Plain-English filter/rule bars, toasts, error banners, expanded mobile fields, ACK bubbles |
+| `.t-backdrop-in` | `180ms` opacity fade | Mobile sidebar slide-over scrim (`AppShell.tsx`) |
+| `.t-score-pop` | `240ms` spring micro-scale (`1 → 1.06 → 1`) | Keyed severity scores, live MRB cost totals, `<SeverityBadge animatePop />` |
+| `.t-flow-path` | `900ms` SVG `stroke-dashoffset` draw-in (`dasharray: 120`) | Inline SVG bay material-flow connectors (`BAY 01 → BAY 02 → BAY 03` in `PlantFloorMap.tsx`) |
+
+- **Mandatory Accessibility Guard:** `@media (prefers-reduced-motion: reduce)` in `globals.css` disables animations on `.pulse-dot-stop` and all `.t-*` classes and removes `.t-press` scale transforms. Any new keyframe animation MUST be added to that media query.
 
 ---
 
@@ -159,6 +179,14 @@ className={
 </div>
 ```
 
+### G. EvilCharts-Style Recharts Conventions (`CoqDashboardClient.tsx`)
+All Recharts visualizations stay zero-dependency (native Recharts 2.15 + SVG `<defs>`) and follow five strict rules:
+1. **SVG `<defs>` Hatch & Gradients:** Prior-day neutral bars use the diagonal hatch pattern `#coq-prior-hatch` (`patternUnits="userSpaceOnUse"`, crisp slate-200/slate-300 hatch); `Today` / primary focus bars use a vertical `var(--brand)` gradient, and Scrap/Critical bars use a vertical rose gradient.
+2. **Dashed Horizontal Gridlines:** `<CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#E5E7EB" />` — never render vertical chart cage lines.
+3. **Custom Tabular Tooltip (`<CoqChartTooltip />`):** Crisp white `rounded-lg border border-slate-200 shadow-md` tooltip displaying color dots, NCR/critical counts, Scrap vs. Rework split, and bold `.font-mono-num` Total CoQ.
+4. **Hover Highlight & Crisp Entry:** Enable `activeBar` subtle highlight on hover and `animationDuration={420}` `animationEasing="ease-out"` on `<Bar />` series.
+5. **Flattened Spatial Floor Map:** `PlantFloorMap.tsx` uses a single outer white card divided into 3 architectural bay columns (`lg:divide-x lg:divide-slate-200`) topped by an inline SVG material-flow schematic (`BAY 01 Machining → BAY 02 Forming & Weld → BAY 03 Final Test`) animated via `.t-flow-path`.
+
 ---
 
 ## 3. Four Signature AI-Native Interaction Patterns
@@ -183,6 +211,8 @@ Every new workflow that introduces automation, parsing, or ERP mutations must fo
 | Display CMM / technical SVG evidence with `object-contain` inside a clean `bg-slate-50` well. | Never use `object-cover` on annotated engineering drawings (crops tolerance callouts). |
 | Apply `w-full min-w-0` on mobile form inputs/selects and test at `390×844`. | Never let `<select>` options or stacked top badges overflow or truncate with `...` on mobile. |
 | Dispatch `window.dispatchEvent(new CustomEvent("qa102:refresh"))` after mutating data. | Never leave stale KPIs or floor-map cells after simulate/disposition/reset actions. |
+| Use `.t-press`, `.t-focus`, and targeted `transition-[width,background-color]` utilities with `prefers-reduced-motion` guards. | Never write `transition-all` or install heavy animation runtimes (`lottie-web`, `framer-motion`, `lenis`, `animejs`). |
+| Write terse, direct operational English (`Click a row to inspect`, `Unsaved rule changes`, `Estimated severity`). | Never use robotic/jargon labels (`PROVENANCE VERIFIED`, `Unpublished configuration drift`, `SELECT ROW TO INSPECT THREAD`). |
 
 ---
 

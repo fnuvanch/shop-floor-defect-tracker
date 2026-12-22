@@ -155,12 +155,147 @@ interface DashboardResponse {
   recentAlerts: AlertRow[];
 }
 
+interface TooltipPayloadEntry {
+  name?: string;
+  value?: number;
+  color?: string;
+  dataKey?: string;
+  payload?: {
+    scrapCost?: number;
+    reworkCost?: number;
+    totalCost?: number;
+    defectCount?: number;
+    count?: number;
+    criticalCount?: number;
+    code?: string;
+    name?: string;
+  };
+}
+
+interface CoqChartTooltipProps {
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
+  label?: string;
+  mode?: "daily" | "breakdown";
+  brandColor: string;
+  resolveLabel?: (rawLabel: string, entry?: TooltipPayloadEntry) => string;
+}
+
+function CoqChartTooltip({
+  active,
+  payload,
+  label,
+  mode = "breakdown",
+  brandColor,
+  resolveLabel,
+}: CoqChartTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+
+  const first = payload[0];
+  const row = first.payload;
+  const heading = resolveLabel
+    ? resolveLabel(String(label ?? ""), first)
+    : String(label ?? "");
+
+  if (mode === "daily" && row) {
+    const scrap = row.scrapCost ?? 0;
+    const rework = row.reworkCost ?? 0;
+    const total = row.totalCost ?? Number(first.value ?? 0);
+    const count = row.defectCount ?? 0;
+    const crits = row.criticalCount ?? 0;
+
+    return (
+      <div className="min-w-[190px] rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs shadow-md">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-1.5">
+          <span className="font-semibold text-slate-900">{heading}</span>
+          <span className="font-mono-num text-[11px] text-slate-500">
+            {count} NCR{count === 1 ? "" : "s"}
+            {crits > 0 ? ` · ${crits} crit` : ""}
+          </span>
+        </div>
+        <div className="mt-2 space-y-1">
+          <div className="flex items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <span className="h-2 w-2 rounded-full bg-rose-600" />
+              Scrap
+            </span>
+            <span className="font-mono-num font-medium text-slate-900">
+              {formatCurrency(scrap)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: brandColor }}
+              />
+              Rework
+            </span>
+            <span className="font-mono-num font-medium text-slate-900">
+              {formatCurrency(rework)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-1.5">
+            <span className="font-semibold text-slate-700">Total CoQ</span>
+            <span className="font-mono-num font-bold text-slate-900">
+              {formatCurrency(total)}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const total = payload.reduce((acc, item) => acc + Number(item.value ?? 0), 0);
+
+  return (
+    <div className="min-w-[175px] rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs shadow-md">
+      <p className="border-b border-slate-100 pb-1.5 font-semibold text-slate-900">
+        {heading}
+      </p>
+      <div className="mt-1.5 space-y-1">
+        {payload.map((entry) => (
+          <div
+            key={String(entry.dataKey ?? entry.name)}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: entry.color || brandColor }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-mono-num font-medium text-slate-900">
+              {formatCurrency(Number(entry.value ?? 0))}
+            </span>
+          </div>
+        ))}
+        {payload.length > 1 && (
+          <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-1.5">
+            <span className="font-semibold text-slate-700">Total</span>
+            <span className="font-mono-num font-bold text-slate-900">
+              {formatCurrency(total)}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const PLAIN_ENGLISH_EXAMPLES = [
   "Show Critical defects on Shift 2",
   "Filter WC-04 last 7 days",
   "Show Major defects last 14 days",
   "Reset filters",
 ] as const;
+
+const ACTIVE_BAR_STYLE = {
+  fillOpacity: 0.92,
+  stroke: "#111827",
+  strokeWidth: 1,
+};
 
 export function CoqDashboardClient() {
   const { preset } = useBrandTheme();
@@ -268,7 +403,6 @@ export function CoqDashboardClient() {
 
     const appliedParts: string[] = [];
 
-    // Parse timeframe
     if (/\b7\s*(d|day|days)\b|week/.test(lower)) {
       setDays(7);
       appliedParts.push("7D");
@@ -280,7 +414,6 @@ export function CoqDashboardClient() {
       appliedParts.push("30D");
     }
 
-    // Parse severity
     if (lower.includes("critical") || lower.includes("line stop")) {
       setSeverity("CRITICAL");
       appliedParts.push("Critical");
@@ -294,7 +427,6 @@ export function CoqDashboardClient() {
       setSeverity("ALL");
     }
 
-    // Parse shift
     if (lower.includes("shift 1") || /\bday\s+shift\b/.test(lower)) {
       setShift("SHIFT_1");
       appliedParts.push("Shift 1");
@@ -306,7 +438,6 @@ export function CoqDashboardClient() {
       appliedParts.push("Shift 3");
     }
 
-    // Parse work center (WC-01..WC-06 or keyword)
     const wcCodeMatch = lower.match(/\bwc[-\s]?0?([1-6])\b/);
     if (wcCodeMatch && data?.workCenters) {
       const targetCode = `WC-0${wcCodeMatch[1]}`;
@@ -403,18 +534,6 @@ export function CoqDashboardClient() {
     return { dollars, bps };
   }, [data, selectedPart]);
 
-  const tooltipStyle = useMemo(
-    () => ({
-      backgroundColor: "#FFFFFF",
-      borderRadius: "10px",
-      border: "1px solid #E5E7EB",
-      color: "#111827",
-      fontSize: "12px",
-      boxShadow: "0 8px 24px -8px rgba(15, 23, 42, 0.14)",
-    }),
-    []
-  );
-
   const cogsPct = Math.round((data?.plantConfig?.standardCogsRatio ?? 0.64) * 100);
   const criticalThreshold = data?.plantConfig?.criticalThreshold ?? 70;
   const hasActiveFilters =
@@ -425,7 +544,7 @@ export function CoqDashboardClient() {
       {/* Page Header Bar */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 className="font-display-serif text-2xl sm:text-[30px] font-normal tracking-tight text-slate-900 leading-tight">
+          <h1 className="font-display-serif text-2xl sm:text-[28px] font-normal tracking-tight text-slate-900 leading-tight">
             Cost of Quality &amp; P&amp;L
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -462,7 +581,7 @@ export function CoqDashboardClient() {
           <button
             type="button"
             onClick={() => setPromptOpen((v) => !v)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`t-press t-focus inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold cursor-pointer ${
               promptOpen
                 ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
                 : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
@@ -478,7 +597,7 @@ export function CoqDashboardClient() {
           <a
             href={`/api/export?format=csv&days=${days}`}
             download
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+            className="t-press t-focus inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50"
           >
             <Download className="h-3.5 w-3.5 text-slate-400" />
             Export CSV
@@ -486,7 +605,7 @@ export function CoqDashboardClient() {
 
           <Link
             href="/disposition"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-95"
+            className="t-press t-focus inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-95"
             style={{ backgroundColor: "var(--brand)" }}
           >
             Open MRB Queue
@@ -497,7 +616,7 @@ export function CoqDashboardClient() {
 
       {/* Natural-Language View Editor Bar */}
       {promptOpen && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="t-drawer-in rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -515,12 +634,12 @@ export function CoqDashboardClient() {
                 value={promptInput}
                 onChange={(e) => setPromptInput(e.target.value)}
                 placeholder='Ask in plain English — e.g. "Show Critical defects on Shift 2" or "Filter WC-04 last 7 days"'
-                className="w-full rounded-lg border border-slate-200 bg-[#F8F9FB] py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand)] focus:bg-white focus:outline-none"
+                className="t-focus w-full rounded-lg border border-slate-200 bg-[#F8F9FB] py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand)] focus:bg-white"
               />
             </div>
             <button
               type="submit"
-              className="rounded-lg px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 cursor-pointer"
+              className="t-press t-focus rounded-lg px-4 py-2 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
               style={{ backgroundColor: "var(--brand)" }}
             >
               Apply View
@@ -536,7 +655,7 @@ export function CoqDashboardClient() {
                 key={example}
                 type="button"
                 onClick={() => applyPlainEnglishPrompt(example)}
-                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-text)] cursor-pointer"
+                className="t-press t-focus rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 hover:border-[var(--brand)] hover:text-[var(--brand-text)] cursor-pointer"
               >
                 {example}
               </button>
@@ -554,7 +673,8 @@ export function CoqDashboardClient() {
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`px-2.5 font-mono-num text-xs font-semibold transition-colors cursor-pointer ${
+                aria-pressed={days === d}
+                className={`t-press t-focus px-2.5 font-mono-num text-xs font-semibold cursor-pointer ${
                   days === d ? "" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                 }`}
                 style={
@@ -575,7 +695,7 @@ export function CoqDashboardClient() {
             aria-label="Filter by work center"
             value={workCenterId}
             onChange={(e) => setWorkCenterId(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] focus:outline-none cursor-pointer"
+            className="t-focus h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] cursor-pointer"
           >
             <option value="ALL">All Work Centers</option>
             {data?.workCenters.map((wc) => (
@@ -589,7 +709,7 @@ export function CoqDashboardClient() {
             aria-label="Filter by shift"
             value={shift}
             onChange={(e) => setShift(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] focus:outline-none cursor-pointer"
+            className="t-focus h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] cursor-pointer"
           >
             <option value="ALL">All Shifts</option>
             {SHIFTS.map((s) => (
@@ -603,7 +723,7 @@ export function CoqDashboardClient() {
             aria-label="Filter by severity"
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] focus:outline-none cursor-pointer"
+            className="t-focus h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[var(--brand)] cursor-pointer"
           >
             <option value="ALL">All Severities</option>
             <option value="CRITICAL">Critical Only</option>
@@ -613,7 +733,7 @@ export function CoqDashboardClient() {
 
           {activePromptSummary && (
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
+              className="t-drawer-in inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
               style={{
                 borderColor: "var(--brand-border)",
                 backgroundColor: "var(--brand-soft)",
@@ -626,7 +746,7 @@ export function CoqDashboardClient() {
                 type="button"
                 onClick={clearAllFilters}
                 aria-label="Clear plain English filters"
-                className="ml-0.5 rounded-full hover:opacity-75 cursor-pointer"
+                className="t-press t-focus ml-0.5 rounded-full hover:opacity-75 cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -637,7 +757,7 @@ export function CoqDashboardClient() {
             <button
               type="button"
               onClick={clearAllFilters}
-              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+              className="t-press t-focus inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
             >
               <X className="h-3 w-3" />
               Reset
@@ -648,7 +768,7 @@ export function CoqDashboardClient() {
         <div className="flex items-center gap-2">
           <Link
             href="/config"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
+            className="t-press t-focus inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
           >
             <Sliders className="h-3.5 w-3.5 text-slate-400" />
             Tune Rules
@@ -657,7 +777,7 @@ export function CoqDashboardClient() {
             type="button"
             onClick={loadDashboard}
             disabled={loading}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900 disabled:opacity-50 cursor-pointer"
+            className="t-press t-focus inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900 disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 text-slate-400 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -666,7 +786,7 @@ export function CoqDashboardClient() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+        <div className="t-drawer-in rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
           {error}
         </div>
       )}
@@ -744,7 +864,7 @@ export function CoqDashboardClient() {
               </div>
             </div>
 
-            {/* Mid-Band Visualization: Daily Cost of Quality Trend (Latest Bar Highlighted in Brand Accent) */}
+            {/* Mid-Band Visualization: Daily Cost of Quality Trend (EvilCharts SVG defs + Custom Tooltip) */}
             <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -768,7 +888,7 @@ export function CoqDashboardClient() {
                     Critical Day
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-xs bg-slate-300" />
+                    <span className="h-2.5 w-2.5 rounded-xs border border-slate-300 bg-slate-200" />
                     Prior Days
                   </span>
                 </div>
@@ -779,7 +899,38 @@ export function CoqDashboardClient() {
                     data={dailyChartData}
                     margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                   >
-                    <CartesianGrid stroke="#E5E7EB" vertical={false} />
+                    <defs>
+                      <pattern
+                        id="coq-prior-hatch"
+                        width="6"
+                        height="6"
+                        patternTransform="rotate(45 0 0)"
+                        patternUnits="userSpaceOnUse"
+                      >
+                        <rect width="6" height="6" fill="#E2E8F0" />
+                        <line
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="6"
+                          stroke="#CBD5E1"
+                          strokeWidth="2"
+                        />
+                      </pattern>
+                      <linearGradient id="coq-today-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={preset.brand} stopOpacity={1} />
+                        <stop offset="100%" stopColor={preset.brand} stopOpacity={0.72} />
+                      </linearGradient>
+                      <linearGradient id="coq-critical-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#F43F5E" stopOpacity={0.96} />
+                        <stop offset="100%" stopColor="#E11D48" stopOpacity={0.72} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      stroke="#E5E7EB"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
                     <XAxis
                       dataKey="day"
                       tick={{ fontSize: 11, fill: "#6B7280" }}
@@ -797,26 +948,24 @@ export function CoqDashboardClient() {
                     />
                     <Tooltip
                       cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
-                      contentStyle={tooltipStyle}
-                      formatter={(value, _name, item) => {
-                        const payload = item.payload as {
-                          scrapCost: number;
-                          reworkCost: number;
-                          defectCount: number;
-                        };
-                        return [
-                          `${formatCurrency(Number(value))} (Scrap ${formatCurrency(payload.scrapCost, true)} · Rework ${formatCurrency(payload.reworkCost, true)} · ${payload.defectCount} NCRs)`,
-                          "Total CoQ",
-                        ];
-                      }}
+                      content={
+                        <CoqChartTooltip mode="daily" brandColor={preset.brand} />
+                      }
                     />
-                    <Bar dataKey="totalCost" name="Total CoQ" radius={[4, 4, 0, 0]}>
+                    <Bar
+                      dataKey="totalCost"
+                      name="Total CoQ"
+                      radius={[4, 4, 0, 0]}
+                      activeBar={ACTIVE_BAR_STYLE}
+                      animationDuration={420}
+                      animationEasing="ease-out"
+                    >
                       {dailyChartData.map((entry) => {
                         const fill = entry.isLatest
-                          ? preset.brand
+                          ? "url(#coq-today-grad)"
                           : entry.criticalCount > 0
-                            ? "#F43F5E"
-                            : "#CBD5E1";
+                            ? "url(#coq-critical-grad)"
+                            : "url(#coq-prior-hatch)";
                         return <Cell key={entry.date} fill={fill} />;
                       })}
                     </Bar>
@@ -838,9 +987,7 @@ export function CoqDashboardClient() {
               {/* By Defect Mode */}
               <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
                 <div className="border-b border-slate-200 px-4 py-3">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    CoQ by Defect Mode
-                  </h2>
+                  <h2 className="micro-label">CoQ by Defect Mode</h2>
                 </div>
                 <div className="p-3 h-[240px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -849,7 +996,11 @@ export function CoqDashboardClient() {
                       layout="vertical"
                       margin={{ top: 4, right: 12, left: 6, bottom: 4 }}
                     >
-                      <CartesianGrid stroke="#E5E7EB" horizontal={false} />
+                      <CartesianGrid
+                        stroke="#E5E7EB"
+                        strokeDasharray="3 3"
+                        horizontal={false}
+                      />
                       <XAxis
                         type="number"
                         tick={{ fontSize: 10, fill: "#6B7280" }}
@@ -869,16 +1020,28 @@ export function CoqDashboardClient() {
                       />
                       <Tooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
-                        formatter={(value) => formatCurrency(Number(value))}
-                        contentStyle={tooltipStyle}
+                        content={
+                          <CoqChartTooltip mode="breakdown" brandColor={preset.brand} />
+                        }
                       />
-                      <Bar dataKey="scrapCost" name="Scrap" stackId="a" fill="#E11D48" />
+                      <Bar
+                        dataKey="scrapCost"
+                        name="Scrap"
+                        stackId="a"
+                        fill="#E11D48"
+                        activeBar={ACTIVE_BAR_STYLE}
+                        animationDuration={420}
+                        animationEasing="ease-out"
+                      />
                       <Bar
                         dataKey="reworkCost"
                         name="Rework"
                         stackId="a"
                         fill={preset.brand}
                         radius={[0, 3, 3, 0]}
+                        activeBar={ACTIVE_BAR_STYLE}
+                        animationDuration={420}
+                        animationEasing="ease-out"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -888,12 +1051,10 @@ export function CoqDashboardClient() {
               {/* By Work Center */}
               <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
                 <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    CoQ by Work Center
-                  </h2>
+                  <h2 className="micro-label">CoQ by Work Center</h2>
                   <Link
                     href="/qr"
-                    className="text-[11px] font-semibold hover:underline"
+                    className="t-focus rounded text-[11px] font-semibold hover:underline"
                     style={{ color: "var(--brand-text)" }}
                   >
                     QR Stations →
@@ -905,7 +1066,11 @@ export function CoqDashboardClient() {
                       data={data.charts.byWorkCenter}
                       margin={{ top: 6, right: 8, left: 0, bottom: 4 }}
                     >
-                      <CartesianGrid stroke="#E5E7EB" vertical={false} />
+                      <CartesianGrid
+                        stroke="#E5E7EB"
+                        strokeDasharray="3 3"
+                        vertical={false}
+                      />
                       <XAxis
                         dataKey="code"
                         tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }}
@@ -922,20 +1087,37 @@ export function CoqDashboardClient() {
                       />
                       <Tooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
-                        formatter={(value) => formatCurrency(Number(value))}
-                        labelFormatter={(code) => {
-                          const wc = data.charts.byWorkCenter.find((w) => w.code === code);
-                          return wc ? `${wc.code} — ${wc.name}` : String(code);
-                        }}
-                        contentStyle={tooltipStyle}
+                        content={
+                          <CoqChartTooltip
+                            mode="breakdown"
+                            brandColor={preset.brand}
+                            resolveLabel={(code) => {
+                              const wc = data.charts.byWorkCenter.find(
+                                (w) => w.code === code
+                              );
+                              return wc ? `${wc.code} — ${wc.name}` : code;
+                            }}
+                          />
+                        }
                       />
-                      <Bar dataKey="scrapCost" name="Scrap" stackId="a" fill="#E11D48" />
+                      <Bar
+                        dataKey="scrapCost"
+                        name="Scrap"
+                        stackId="a"
+                        fill="#E11D48"
+                        activeBar={ACTIVE_BAR_STYLE}
+                        animationDuration={420}
+                        animationEasing="ease-out"
+                      />
                       <Bar
                         dataKey="reworkCost"
                         name="Rework"
                         stackId="a"
                         fill={preset.brand}
                         radius={[3, 3, 0, 0]}
+                        activeBar={ACTIVE_BAR_STYLE}
+                        animationDuration={420}
+                        animationEasing="ease-out"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -945,9 +1127,7 @@ export function CoqDashboardClient() {
               {/* By Operating Shift */}
               <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
                 <div className="border-b border-slate-200 px-4 py-3">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    CoQ by Shift
-                  </h2>
+                  <h2 className="micro-label">CoQ by Shift</h2>
                 </div>
                 <div className="p-3 h-[240px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -955,7 +1135,11 @@ export function CoqDashboardClient() {
                       data={data.charts.byShift}
                       margin={{ top: 6, right: 8, left: 0, bottom: 4 }}
                     >
-                      <CartesianGrid stroke="#E5E7EB" vertical={false} />
+                      <CartesianGrid
+                        stroke="#E5E7EB"
+                        strokeDasharray="3 3"
+                        vertical={false}
+                      />
                       <XAxis
                         dataKey="label"
                         tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }}
@@ -972,8 +1156,9 @@ export function CoqDashboardClient() {
                       />
                       <Tooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
-                        formatter={(value) => formatCurrency(Number(value))}
-                        contentStyle={tooltipStyle}
+                        content={
+                          <CoqChartTooltip mode="breakdown" brandColor={preset.brand} />
+                        }
                       />
                       <Legend wrapperStyle={{ fontSize: "11px" }} />
                       <Bar
@@ -981,12 +1166,18 @@ export function CoqDashboardClient() {
                         name="Scrap"
                         fill="#E11D48"
                         radius={[3, 3, 0, 0]}
+                        activeBar={ACTIVE_BAR_STYLE}
+                        animationDuration={420}
+                        animationEasing="ease-out"
                       />
                       <Bar
                         dataKey="reworkCost"
                         name="Rework"
                         fill={preset.brand}
                         radius={[3, 3, 0, 0]}
+                        activeBar={ACTIVE_BAR_STYLE}
+                        animationDuration={420}
+                        animationEasing="ease-out"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -1000,8 +1191,8 @@ export function CoqDashboardClient() {
                 <h2 className="text-sm font-semibold text-slate-900">
                   Highest-impact part numbers
                 </h2>
-                <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Select row for context · Provenance verified
+                <span className="text-[11px] font-medium text-slate-500">
+                  Click a part to view containment ROI
                 </span>
               </div>
               <div className="overflow-x-auto">
@@ -1025,8 +1216,16 @@ export function CoqDashboardClient() {
                       return (
                         <tr
                           key={part.partNumber}
+                          tabIndex={0}
+                          aria-selected={isRowSelected}
                           onClick={() => setSelectedPartNumber(part.partNumber)}
-                          className={`cursor-pointer transition-colors ${
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelectedPartNumber(part.partNumber);
+                            }
+                          }}
+                          className={`t-focus cursor-pointer transition-colors duration-150 ${
                             isRowSelected
                               ? "border-l-[3px] border-l-[var(--brand)] bg-[var(--brand-soft)]/40"
                               : "border-l-[3px] border-l-transparent hover:bg-slate-50"
@@ -1153,7 +1352,7 @@ export function CoqDashboardClient() {
               <div className="border-t border-slate-100 bg-[#F8F9FB] px-4 py-3">
                 <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 flex">
                   <div
-                    className="bg-rose-600"
+                    className="bg-rose-600 transition-[width] duration-300 ease-out"
                     style={{
                       width: `${
                         data.pnl.totalCoqImpact > 0
@@ -1163,6 +1362,7 @@ export function CoqDashboardClient() {
                     }}
                   />
                   <div
+                    className="transition-[width] duration-300 ease-out"
                     style={{
                       backgroundColor: preset.brand,
                       width: `${
@@ -1177,7 +1377,7 @@ export function CoqDashboardClient() {
                   <span>Scrap vs. Rework</span>
                   <Link
                     href="/config"
-                    className="font-semibold hover:underline"
+                    className="t-focus rounded font-semibold hover:underline"
                     style={{ color: "var(--brand-text)" }}
                   >
                     Edit baselines →
@@ -1186,13 +1386,16 @@ export function CoqDashboardClient() {
               </div>
             </section>
 
-            {/* 2. AI Recommendation Callout (Soft Green) */}
+            {/* 2. Recommended Containment Callout (Soft Green, Smooth Panel Swap) */}
             {selectedPart && (
-              <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
+              <section
+                key={selectedPart.partNumber}
+                className="t-panel-swap rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                     <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
-                    AI Containment Opportunity
+                    Recommended Containment
                   </span>
                   <span className="rounded-full border border-emerald-300 bg-white px-2 py-0.5 font-mono-num text-[10px] font-semibold text-emerald-800">
                     +{projectedRecovery.bps} bps
@@ -1224,12 +1427,12 @@ export function CoqDashboardClient() {
               </section>
             )}
 
-            {/* 3. Pending MRB / System Gap Callout (Soft Amber) */}
+            {/* 3. Open MRB Exposure Callout (Soft Amber) */}
             {data.kpis.pendingMaterialExposure > 0 && (
               <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-900">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
-                  Unresolved MRB Exposure
+                  Open MRB Exposure
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-amber-950">
                   <strong className="font-mono-num">{data.kpis.pendingCount} NCRs</strong>{" "}
@@ -1255,7 +1458,7 @@ export function CoqDashboardClient() {
                 </div>
                 <Link
                   href="/alerts"
-                  className="text-xs font-semibold hover:underline"
+                  className="t-focus rounded text-xs font-semibold hover:underline"
                   style={{ color: "var(--brand-text)" }}
                 >
                   All Alerts →
@@ -1266,14 +1469,14 @@ export function CoqDashboardClient() {
                 {data.recentAlerts.slice(0, 5).map((alert) => (
                   <div
                     key={alert.id}
-                    className="px-4 py-3 hover:bg-slate-50/70 transition-colors"
+                    className="px-4 py-3 hover:bg-slate-50/70 transition-colors duration-150"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Link
                             href={`/disposition?ticket=${encodeURIComponent(alert.defectLog.ticketNumber)}`}
-                            className="font-mono-num text-xs font-semibold text-slate-900 hover:underline"
+                            className="t-focus rounded font-mono-num text-xs font-semibold text-slate-900 hover:underline"
                           >
                             {alert.defectLog.ticketNumber}
                           </Link>
@@ -1306,7 +1509,7 @@ export function CoqDashboardClient() {
                             onClick={() =>
                               handleAcknowledge(alert.id, alert.recipientName)
                             }
-                            className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                            className="t-press t-focus rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
                           >
                             {ackingId === alert.id ? "…" : "Acknowledge"}
                           </button>
@@ -1327,14 +1530,14 @@ export function CoqDashboardClient() {
                 <a
                   href={`/api/export?format=sap-json&days=${days}`}
                   download
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                  className="t-press t-focus inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <FileJson className="h-3.5 w-3.5 text-slate-400" />
                   Export SAP JSON
                 </a>
                 <Link
                   href="/disposition"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95"
+                  className="t-press t-focus inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white hover:opacity-95"
                   style={{ backgroundColor: "var(--brand)" }}
                 >
                   Open MRB Queue

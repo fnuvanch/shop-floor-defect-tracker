@@ -174,7 +174,7 @@ export function FdeDemoBar() {
             FDE Sandbox
           </span>
           <span className="hidden md:inline text-xs text-slate-500 truncate">
-            Live Plant 04 simulation · instant Twilio SMS &amp; ERP write-back
+            Plant 04 sandbox · fires Twilio SMS escalation &amp; SAP QM sync
           </span>
         </div>
 
@@ -183,7 +183,7 @@ export function FdeDemoBar() {
             type="button"
             onClick={() => setTourOpen((v) => !v)}
             aria-expanded={tourOpen}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+            className={`t-press t-focus inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer ${
               tourOpen
                 ? "border-slate-300 bg-slate-100 text-slate-900"
                 : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -201,7 +201,7 @@ export function FdeDemoBar() {
             type="button"
             onClick={handleResetDemo}
             disabled={resetting || simulating}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 cursor-pointer"
+            className="t-press t-focus inline-flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 cursor-pointer"
           >
             <RotateCcw
               className={`h-3.5 w-3.5 text-slate-400 ${resetting ? "animate-spin" : ""}`}
@@ -213,7 +213,7 @@ export function FdeDemoBar() {
             type="button"
             onClick={handleSimulateCriticalEscape}
             disabled={simulating || resetting}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]/50 hover:text-[var(--brand-text)] disabled:opacity-50 cursor-pointer"
+            className="t-press t-focus inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]/50 hover:text-[var(--brand-text)] disabled:opacity-50 cursor-pointer"
           >
             {simulating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -227,7 +227,7 @@ export function FdeDemoBar() {
 
       {/* Inline Live Simulation Result Banner */}
       {simResult && (
-        <div className="border-t border-rose-200 bg-rose-50/75">
+        <div className="t-drawer-in border-t border-rose-200 bg-rose-50/75">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8 text-xs">
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-800">
@@ -254,7 +254,7 @@ export function FdeDemoBar() {
             <div className="flex items-center gap-2">
               <Link
                 href={`/disposition?ticket=${encodeURIComponent(simResult.defect.ticketNumber)}`}
-                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-white transition-colors"
+                className="t-press t-focus inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
                 style={{ backgroundColor: "var(--brand)" }}
               >
                 Review &amp; Disposition
@@ -262,7 +262,7 @@ export function FdeDemoBar() {
               </Link>
               <Link
                 href="/alerts"
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="t-press t-focus rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Inspect SMS &amp; ERP
               </Link>
@@ -270,7 +270,7 @@ export function FdeDemoBar() {
                 type="button"
                 onClick={() => setSimResult(null)}
                 aria-label="Dismiss simulation banner"
-                className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
+                className="t-press t-focus rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -281,7 +281,7 @@ export function FdeDemoBar() {
 
       {/* Reset Confirmation */}
       {resetNotice && (
-        <div className="border-t border-emerald-200 bg-emerald-50">
+        <div className="t-drawer-in border-t border-emerald-200 bg-emerald-50">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8 text-xs">
             <span className="inline-flex items-center gap-2 font-medium text-emerald-900">
               <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -291,7 +291,7 @@ export function FdeDemoBar() {
               type="button"
               onClick={() => setResetNotice(null)}
               aria-label="Dismiss reset notice"
-              className="rounded p-1 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+              className="t-press t-focus rounded p-1 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -301,14 +301,14 @@ export function FdeDemoBar() {
 
       {/* Error */}
       {errorMsg && (
-        <div className="border-t border-rose-200 bg-rose-50">
+        <div className="t-drawer-in border-t border-rose-200 bg-rose-50">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8 text-xs">
             <span className="font-medium text-rose-800">{errorMsg}</span>
             <button
               type="button"
               onClick={() => setErrorMsg(null)}
               aria-label="Dismiss error"
-              className="rounded p-1 text-rose-600 hover:bg-rose-100 cursor-pointer"
+              className="t-press t-focus rounded p-1 text-rose-600 hover:bg-rose-100 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -318,16 +318,16 @@ export function FdeDemoBar() {
 
       {/* Expandable 4-Step FDE Tour Drawer */}
       {tourOpen && (
-        <div className="border-t border-slate-200 bg-[#F8F9FB]">
+        <div className="t-drawer-in border-t border-slate-200 bg-[#F8F9FB]">
           <div className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6 lg:px-8">
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-slate-600">
-                4-Step Operational Walkthrough — shop floor capture to executive gross margin
+                End-to-end walkthrough: shop-floor QR capture to gross-margin impact
               </p>
               <button
                 type="button"
                 onClick={() => setTourOpen(false)}
-                className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
+                className="t-press t-focus inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 Close <X className="h-3 w-3" />
               </button>
@@ -343,7 +343,7 @@ export function FdeDemoBar() {
                 return (
                   <div
                     key={item.step}
-                    className={`flex flex-col justify-between rounded-xl border bg-white p-4 transition-colors ${
+                    className={`flex flex-col justify-between rounded-xl border bg-white p-4 transition-colors duration-150 ${
                       isCurrent
                         ? "border-[var(--brand)] ring-1 ring-[var(--brand)]/20"
                         : "border-slate-200"
@@ -378,7 +378,7 @@ export function FdeDemoBar() {
                       <Link
                         href={item.href}
                         onClick={() => setTourOpen(false)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-[var(--brand)] hover:text-[var(--brand-text)] transition-colors"
+                        className="t-press t-focus inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-[var(--brand)] hover:text-[var(--brand-text)]"
                       >
                         {item.cta}
                         <ArrowRight className="h-3 w-3" />
@@ -387,7 +387,7 @@ export function FdeDemoBar() {
                         <Link
                           href={item.secondaryHref}
                           onClick={() => setTourOpen(false)}
-                          className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+                          className="t-press t-focus rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-900"
                         >
                           {item.secondaryCta}
                         </Link>

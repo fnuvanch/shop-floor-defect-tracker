@@ -35,22 +35,37 @@ const PLANT_BAYS = [
   {
     id: "BAY_MACHINING",
     zoneCode: "BAY 01",
-    title: "Machining Bay",
+    title: "Machining",
+    fullTitle: "Machining Bay",
     codes: ["WC-01", "WC-04"],
   },
   {
     id: "BAY_FORMING_WELD",
     zoneCode: "BAY 02",
-    title: "Forming & Weld Bay",
+    title: "Forming & Weld",
+    fullTitle: "Forming & Weld Bay",
     codes: ["WC-02", "WC-03"],
   },
   {
     id: "BAY_FINAL_TEST",
     zoneCode: "BAY 03",
-    title: "Final Test & Finish Bay",
+    title: "Final Test",
+    fullTitle: "Final Test & Finish Bay",
     codes: ["WC-05", "WC-06"],
   },
 ] as const;
+
+function getBayHealth(cells: FloorCellMetric[]): "LINE_STOP" | "ELEVATED" | "NOMINAL" {
+  if (cells.some((c) => c.healthStatus === "LINE_STOP")) return "LINE_STOP";
+  if (cells.some((c) => c.healthStatus === "ELEVATED")) return "ELEVATED";
+  return "NOMINAL";
+}
+
+function getBayNodeColor(health: "LINE_STOP" | "ELEVATED" | "NOMINAL"): string {
+  if (health === "LINE_STOP") return "#E11D48";
+  if (health === "ELEVATED") return "#D97706";
+  return "#10B981";
+}
 
 export function PlantFloorMap({
   floorCells,
@@ -68,7 +83,18 @@ export function PlantFloorMap({
 
   const selectedCell = floorCells.find((c) => c.workCenterId === selectedWorkCenterId);
 
-  function renderCellCard(cell: FloorCellMetric) {
+  const baySummaries = PLANT_BAYS.map((bay) => {
+    const cells = bay.codes
+      .map((code) => cellByCode.get(code))
+      .filter((c): c is FloorCellMetric => Boolean(c));
+    return {
+      ...bay,
+      cells,
+      health: getBayHealth(cells),
+    };
+  });
+
+  function renderCellRow(cell: FloorCellMetric) {
     const isSelected = selectedWorkCenterId === cell.workCenterId;
     const isDimmed = selectedWorkCenterId !== "ALL" && !isSelected;
 
@@ -96,10 +122,10 @@ export function PlantFloorMap({
           }
         }}
         aria-pressed={isSelected}
-        className={`rounded-lg border p-3.5 transition-all cursor-pointer select-none focus:outline-none ${
+        className={`t-press t-focus relative border-l-[3px] px-4 py-3.5 transition-[border-color,background-color,opacity,transform] duration-150 cursor-pointer select-none ${
           isSelected
-            ? "border-[var(--brand)] bg-[var(--brand-soft)]/45 ring-1 ring-[var(--brand)]/30"
-            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
+            ? "border-l-[var(--brand)] bg-[var(--brand-soft)]/45"
+            : "border-l-transparent bg-white hover:bg-slate-50/80"
         } ${isDimmed ? "opacity-60 hover:opacity-100" : "opacity-100"}`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -116,7 +142,7 @@ export function PlantFloorMap({
                     color: "var(--brand-text)",
                   }}
                 >
-                  Active filter
+                  Filtered
                 </span>
               )}
             </div>
@@ -142,7 +168,7 @@ export function PlantFloorMap({
         </div>
 
         {/* Aligned Tabular Telemetry */}
-        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5">
+        <div className="mt-3 grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               FPY
@@ -191,7 +217,7 @@ export function PlantFloorMap({
           <Link
             href={`/inspect/${cell.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-text)]"
+            className="t-press t-focus inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-[var(--brand)] hover:text-[var(--brand-text)]"
           >
             <QrCode className="h-3 w-3 text-slate-400" />
             QR Form
@@ -203,6 +229,7 @@ export function PlantFloorMap({
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="text-sm font-semibold text-slate-900">
@@ -230,7 +257,7 @@ export function PlantFloorMap({
             <button
               type="button"
               onClick={() => onSelectWorkCenter("ALL")}
-              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono-num text-[11px] font-semibold transition-colors cursor-pointer"
+              className="t-press t-focus inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono-num text-[11px] font-semibold cursor-pointer"
               style={{
                 borderColor: "var(--brand-border)",
                 backgroundColor: "var(--brand-soft)",
@@ -245,42 +272,133 @@ export function PlantFloorMap({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-3">
-        {PLANT_BAYS.map((bay) => {
-          const bayCells = bay.codes
-            .map((code) => cellByCode.get(code))
-            .filter((c): c is FloorCellMetric => Boolean(c));
+      {/* Desktop Inline SVG Material-Flow Schematic (Anime.js stroke-dashoffset draw-in concept) */}
+      <div
+        className="hidden lg:flex items-center justify-between border-b border-slate-200 bg-[#F8F9FB] px-5 py-2.5"
+        aria-label="Material flow from Machining Bay to Forming and Weld Bay to Final Test Bay"
+      >
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: getBayNodeColor(baySummaries[0].health) }}
+          />
+          <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            {baySummaries[0].zoneCode}
+          </span>
+          <span className="text-xs font-semibold text-slate-800">
+            {baySummaries[0].title}
+          </span>
+        </div>
 
-          return (
-            <div
-              key={bay.id}
-              className="rounded-lg border border-slate-200/80 bg-[#F8F9FB] p-3"
-            >
-              <div className="mb-2.5 flex items-center justify-between px-0.5">
+        <svg
+          className="mx-3 h-4 flex-1 text-slate-300"
+          viewBox="0 0 120 16"
+          fill="none"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 8 H112"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            className="t-flow-path"
+          />
+          <path
+            d="M108 4 L114 8 L108 12"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="t-flow-path"
+          />
+        </svg>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: getBayNodeColor(baySummaries[1].health) }}
+          />
+          <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            {baySummaries[1].zoneCode}
+          </span>
+          <span className="text-xs font-semibold text-slate-800">
+            {baySummaries[1].title}
+          </span>
+        </div>
+
+        <svg
+          className="mx-3 h-4 flex-1 text-slate-300"
+          viewBox="0 0 120 16"
+          fill="none"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 8 H112"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            className="t-flow-path"
+          />
+          <path
+            d="M108 4 L114 8 L108 12"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="t-flow-path"
+          />
+        </svg>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: getBayNodeColor(baySummaries[2].health) }}
+          />
+          <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            {baySummaries[2].zoneCode}
+          </span>
+          <span className="text-xs font-semibold text-slate-800">
+            {baySummaries[2].title}
+          </span>
+        </div>
+      </div>
+
+      {/* Flattened 3-Column Architectural Bay Grid (Zero Nested Cards-in-Cards) */}
+      <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-3 lg:divide-y-0 lg:divide-x">
+        {baySummaries.map((bay) => (
+          <div key={bay.id} className="flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2 lg:hidden">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: getBayNodeColor(bay.health) }}
+                />
                 <span className="text-xs font-semibold text-slate-700">
-                  {bay.title}
-                </span>
-                <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  {bay.zoneCode}
+                  {bay.fullTitle}
                 </span>
               </div>
-
-              <div className="space-y-2.5">
-                {bayCells.map((cell) => renderCellCard(cell))}
-                {bayCells.length === 0 && (
-                  <div className="rounded-lg border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">
-                    No active cells in {bay.title}.
-                  </div>
-                )}
-              </div>
+              <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {bay.zoneCode}
+              </span>
             </div>
-          );
-        })}
+
+            <div className="divide-y divide-slate-100 flex-1">
+              {bay.cells.map((cell) => renderCellRow(cell))}
+              {bay.cells.length === 0 && (
+                <div className="px-4 py-6 text-center text-xs text-slate-500">
+                  No active cells in {bay.fullTitle}.
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
 
       {extraCells.length > 0 && (
-        <div className="grid gap-3 border-t border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
-          {extraCells.map((cell) => renderCellCard(cell))}
+        <div className="grid border-t border-slate-200 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          {extraCells.map((cell) => renderCellRow(cell))}
         </div>
       )}
     </section>

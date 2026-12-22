@@ -59,10 +59,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/"
               onClick={onNavigate}
-              className="flex items-center gap-3 group"
+              className="t-focus flex items-center gap-3 rounded-lg group"
             >
               <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold tracking-wider text-white shadow-xs transition-colors"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold tracking-wider text-white shadow-xs transition-colors duration-150"
                 style={{ backgroundColor: "var(--brand)" }}
               >
                 {preset.initials}
@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label="Switch customer white-label brand"
                 value={presetId}
                 onChange={(e) => setBrandPreset(e.target.value as BrandPresetId)}
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[var(--brand)] focus:bg-white focus:outline-none cursor-pointer"
+                className="t-focus mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 transition-colors duration-150 focus:border-[var(--brand)] focus:bg-white cursor-pointer"
               >
                 {presets.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -115,7 +115,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   onClick={onNavigate}
-                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
+                  aria-current={active ? "page" : undefined}
+                  className={`t-press t-focus relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] cursor-pointer ${
                     active
                       ? "font-semibold"
                       : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -129,6 +130,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       : undefined
                   }
                 >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full"
+                      style={{ backgroundColor: "var(--brand)" }}
+                    />
+                  )}
                   <Icon
                     className="h-4 w-4 shrink-0"
                     style={active ? { color: "var(--brand)" } : undefined}
@@ -145,7 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={FLOOR_LINK.href}
                 onClick={onNavigate}
-                className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                className="t-press t-focus flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <FLOOR_LINK.icon className="h-4 w-4 shrink-0 text-slate-400" />
@@ -204,7 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Top Header (< lg) */}
       <header className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-        <Link href="/" className="flex items-center gap-2.5 min-w-0">
+        <Link href="/" className="t-focus flex items-center gap-2.5 rounded-lg min-w-0">
           <div
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
             style={{ backgroundColor: "var(--brand)" }}
@@ -225,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
           aria-label="Open navigation menu"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+          className="t-press t-focus inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -235,16 +243,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileDrawerOpen && (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px]"
+            className="t-backdrop-in fixed inset-0 bg-slate-900/35 backdrop-blur-[1px]"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="relative z-10 flex w-[264px] max-w-[85vw] flex-col bg-white shadow-xl h-full overflow-y-auto">
+          <div className="t-drawer-in relative z-10 flex w-[264px] max-w-[85vw] flex-col bg-white shadow-xl h-full overflow-y-auto">
             <div className="flex items-center justify-end border-b border-slate-100 px-3 py-2">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="t-press t-focus rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

@@ -425,7 +425,7 @@ export function DispositionWorkbench() {
       {/* Page Header Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display-serif text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display-serif text-2xl sm:text-[28px] font-normal tracking-tight text-slate-900">
             MRB Disposition Queue
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -457,7 +457,7 @@ export function DispositionWorkbench() {
           </div>
           <Link
             href="/inspect/workcenter-4"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand,#D97706)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand,#D97706)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] shadow-xs cursor-pointer t-press t-focus"
           >
             <Plus className="h-3.5 w-3.5" />
             Log NCR
@@ -466,7 +466,7 @@ export function DispositionWorkbench() {
       </div>
 
       {toast && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900 t-drawer-in">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
             {toast}
@@ -474,7 +474,7 @@ export function DispositionWorkbench() {
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="text-xs font-semibold text-emerald-700 hover:underline shrink-0"
+            className="text-xs font-semibold text-emerald-700 hover:underline shrink-0 cursor-pointer t-focus rounded"
           >
             Dismiss
           </button>
@@ -488,7 +488,7 @@ export function DispositionWorkbench() {
           {/* 4-Card KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 Pending MRB
               </p>
               <p className="mt-1.5 font-mono-num text-2xl font-bold text-slate-900">
@@ -500,7 +500,7 @@ export function DispositionWorkbench() {
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 Critical / Stops
               </p>
               <p
@@ -516,7 +516,7 @@ export function DispositionWorkbench() {
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 Material At Risk
               </p>
               <p className="mt-1.5 font-mono-num text-2xl font-bold text-slate-900">
@@ -528,7 +528,7 @@ export function DispositionWorkbench() {
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 Realized CoQ
               </p>
               <p className="mt-1.5 font-mono-num text-2xl font-bold text-slate-900">
@@ -551,8 +551,8 @@ export function DispositionWorkbench() {
                   {defects.length}
                 </span>
               </div>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                SELECT TO STAGE · APPROVE TO WRITE BACK
+              <span className="text-[11px] font-medium text-slate-500">
+                Select an NCR to review &amp; stage
               </span>
             </div>
 
@@ -563,8 +563,9 @@ export function DispositionWorkbench() {
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={statusFilter === tab.id}
                     onClick={() => setStatusFilter(tab.id)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer t-press t-focus ${
                       statusFilter === tab.id
                         ? "bg-[var(--brand-soft,#FEF3C7)] text-[var(--brand-text,#92400E)] border border-[var(--brand-border,#FDE68A)]"
                         : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
@@ -580,7 +581,7 @@ export function DispositionWorkbench() {
                   aria-label="Filter severity"
                   value={severityFilter}
                   onChange={(e) => setSeverityFilter(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:border-[var(--brand,#D97706)] focus:outline-none"
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 cursor-pointer t-focus"
                 >
                   <option value="ALL">All Severities</option>
                   <option value="CRITICAL">Critical</option>
@@ -592,7 +593,7 @@ export function DispositionWorkbench() {
                   type="button"
                   onClick={loadDefects}
                   aria-label="Refresh MRB queue"
-                  className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                  className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900 cursor-pointer t-press t-focus"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
                 </button>
@@ -600,7 +601,7 @@ export function DispositionWorkbench() {
             </div>
 
             {/* Selectable Rows */}
-            <div className="divide-y divide-slate-100 max-h-[780px] overflow-y-auto">
+            <div className="divide-y divide-slate-100 max-h-[780px] overflow-y-auto saas-scroll" role="listbox" aria-label="Non-conformance queue">
               {loading && defects.length === 0 ? (
                 <div className="p-10 text-center text-xs text-slate-500">
                   Loading MRB queue…
@@ -622,8 +623,10 @@ export function DispositionWorkbench() {
                     <button
                       key={item.id}
                       type="button"
+                      role="option"
+                      aria-selected={isSelected}
                       onClick={() => setSelectedId(item.id)}
-                      className={`w-full text-left px-4 py-3.5 transition-colors flex items-start gap-3 border-l-[3px] ${
+                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 border-l-[3px] cursor-pointer t-press t-focus ${
                         isSelected
                           ? "border-l-[var(--brand,#D97706)] bg-[var(--brand-soft,#FEF3C7)]/40"
                           : "border-l-transparent hover:bg-slate-50"
@@ -712,13 +715,13 @@ export function DispositionWorkbench() {
         </div>
 
         {/* ZONE C: Right-Hand Context & Action Drawer */}
-        <div className="w-full xl:w-[400px] shrink-0 space-y-4">
+        <div className="w-full xl:w-[400px] shrink-0">
           {!selectedDefect ? (
             <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
               Select a non-conformance from the queue to inspect evidence and stage an MRB disposition.
             </div>
           ) : (
-            <>
+            <div key={selectedDefect.id} className="space-y-4 t-panel-swap">
               {/* Card 1: Evidence & Provenance */}
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
@@ -796,13 +799,19 @@ export function DispositionWorkbench() {
                 </div>
 
                 {/* Confidence-Flagged Extraction */}
-                <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+                <div
+                  className={`rounded-lg border p-3 space-y-2 transition-colors duration-200 ${
+                    isExtractionVerified
+                      ? "border-emerald-200 bg-emerald-50/45"
+                      : "border-amber-200/80 bg-amber-50/35"
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                       Gauge / CMM Extraction
                     </span>
                     {isExtractionVerified ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 t-score-pop">
                         <Check className="h-3 w-3" />
                         Verified
                       </span>
@@ -819,7 +828,7 @@ export function DispositionWorkbench() {
                         type="text"
                         value={extractionDraft}
                         onChange={(e) => setExtractionDraft(e.target.value)}
-                        className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono-num text-xs text-slate-900 focus:border-[var(--brand,#D97706)] focus:outline-none"
+                        className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono-num text-xs text-slate-900 t-focus"
                       />
                       <button
                         type="button"
@@ -831,7 +840,7 @@ export function DispositionWorkbench() {
                           }));
                           setEditingExtraction(false);
                         }}
-                        className="rounded-md bg-[var(--brand,#D97706)] px-2.5 py-1 text-xs font-semibold text-white"
+                        className="rounded-md bg-[var(--brand,#D97706)] px-2.5 py-1 text-xs font-semibold text-white cursor-pointer t-press t-focus"
                       >
                         Save
                       </button>
@@ -851,7 +860,7 @@ export function DispositionWorkbench() {
                                 [selectedDefect.id]: displayedExtraction,
                               }))
                             }
-                            className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                            className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer t-press t-focus"
                           >
                             <Check className="h-3 w-3" />
                             Accept
@@ -863,7 +872,7 @@ export function DispositionWorkbench() {
                             setExtractionDraft(displayedExtraction);
                             setEditingExtraction(true);
                           }}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 cursor-pointer t-press t-focus"
                         >
                           <Pencil className="h-3 w-3" />
                           Edit
@@ -922,7 +931,7 @@ export function DispositionWorkbench() {
                         setDecision(aiRecommendation.recommendedAction);
                         setReworkMinutes(aiRecommendation.recommendedMinutes);
                       }}
-                      className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer t-press t-focus ${
                         aiRecommendation.tone === "amber"
                           ? "border-amber-300 bg-white/80 text-amber-900 hover:bg-white"
                           : "border-emerald-300 bg-white/80 text-emerald-900 hover:bg-white"
@@ -946,13 +955,17 @@ export function DispositionWorkbench() {
                   <h3 className="text-sm font-semibold text-slate-900">
                     Disposition write-back
                   </h3>
-                  <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
-                    STAGED FOR SAP QM
+                  <span
+                    title="Staged for SAP QM write-back"
+                    aria-label="Staged for SAP QM write-back"
+                    className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-700"
+                  >
+                    Staged · SAP QM
                   </span>
                 </div>
 
                 {error && (
-                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 t-drawer-in">
                     {error}
                   </div>
                 )}
@@ -961,8 +974,9 @@ export function DispositionWorkbench() {
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
+                    aria-pressed={decision === "SCRAP"}
                     onClick={() => handleDecisionChange("SCRAP")}
-                    className={`rounded-lg border p-2.5 text-left transition-colors ${
+                    className={`rounded-lg border p-2.5 text-left cursor-pointer t-press t-focus ${
                       decision === "SCRAP"
                         ? "border-rose-300 bg-rose-50 text-rose-900 ring-1 ring-rose-300"
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -973,8 +987,9 @@ export function DispositionWorkbench() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={decision === "REWORK"}
                     onClick={() => handleDecisionChange("REWORK")}
-                    className={`rounded-lg border p-2.5 text-left transition-colors ${
+                    className={`rounded-lg border p-2.5 text-left cursor-pointer t-press t-focus ${
                       decision === "REWORK"
                         ? "border-amber-300 bg-amber-50 text-amber-950 ring-1 ring-amber-300"
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -985,8 +1000,9 @@ export function DispositionWorkbench() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={decision === "USE_AS_IS"}
                     onClick={() => handleDecisionChange("USE_AS_IS")}
-                    className={`rounded-lg border p-2.5 text-left transition-colors ${
+                    className={`rounded-lg border p-2.5 text-left cursor-pointer t-press t-focus ${
                       decision === "USE_AS_IS"
                         ? "border-emerald-300 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-300"
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -1035,7 +1051,7 @@ export function DispositionWorkbench() {
                     rows={2}
                     value={dispositionNotes}
                     onChange={(e) => setDispositionNotes(e.target.value)}
-                    placeholder="Document containment, rework routing, or concession sign-off…"
+                    placeholder="Containment steps, rework routing, or sign-off notes…"
                     className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand,#D97706)] focus:outline-none"
                   />
                 </div>
@@ -1064,7 +1080,10 @@ export function DispositionWorkbench() {
                         <p className="text-[10px] font-semibold uppercase text-slate-500">
                           Total CoQ
                         </p>
-                        <p className="font-mono-num font-bold text-slate-900">
+                        <p
+                          key={liveCostPreview.totalCostImpact}
+                          className="inline-block font-mono-num font-bold text-slate-900 t-score-pop"
+                        >
                           {formatCurrency(liveCostPreview.totalCostImpact)}
                         </p>
                       </div>
@@ -1087,7 +1106,7 @@ export function DispositionWorkbench() {
                   <button
                     type="button"
                     onClick={() => resetFormForDefect(selectedDefect)}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer t-press t-focus"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Reset
@@ -1095,7 +1114,7 @@ export function DispositionWorkbench() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex-1 rounded-lg bg-[var(--brand,#D97706)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 transition-colors shadow-xs"
+                    className="flex-1 rounded-lg bg-[var(--brand,#D97706)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 shadow-xs cursor-pointer t-press t-focus"
                   >
                     {saving ? "Writing back to SAP QM…" : "Approve disposition"}
                   </button>
@@ -1105,7 +1124,7 @@ export function DispositionWorkbench() {
               {/* Card 4: Immutable Audit Trail */}
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <h3 className="micro-label">
                     Immutable Audit Trail
                   </h3>
                   <span className="font-mono-num text-[11px] text-slate-400">
@@ -1119,12 +1138,15 @@ export function DispositionWorkbench() {
                   </p>
                 ) : (
                   <ol className="relative space-y-3 before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
-                    {auditTrail.map((ev) => {
+                    {auditTrail.map((ev, idx) => {
                       const prov = getAuditProvenance(ev.eventType);
+                      const isLatest = idx === auditTrail.length - 1;
                       return (
                         <li key={ev.id} className="relative pl-5">
                           <span
-                            className={`absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-white ${prov.dotClass}`}
+                            className={`absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-white ${prov.dotClass} ${
+                              isLatest ? "ring-4 ring-[var(--brand-soft,#FEF3C7)]" : ""
+                            }`}
                           />
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <span
@@ -1148,7 +1170,7 @@ export function DispositionWorkbench() {
                   </ol>
                 )}
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>

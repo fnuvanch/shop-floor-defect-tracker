@@ -261,7 +261,7 @@ export function ShopFloorInspectionForm({
   if (passConfirmed) {
     return (
       <div className="space-y-4">
-        <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs space-y-4">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs space-y-4 t-drawer-in">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               <CheckCircle2 className="h-6 w-6" />
@@ -292,7 +292,7 @@ export function ShopFloorInspectionForm({
           <button
             type="button"
             onClick={resetForm}
-            className="min-h-[48px] w-full rounded-xl bg-[var(--brand,#D97706)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-hover,#B45309)]"
+            className="min-h-[48px] w-full rounded-xl bg-[var(--brand,#D97706)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] cursor-pointer t-press t-focus"
           >
             Start next inspection
           </button>
@@ -307,7 +307,7 @@ export function ShopFloorInspectionForm({
     return (
       <div className="space-y-4">
         <div
-          className={`rounded-2xl border bg-white p-5 shadow-xs space-y-4 ${
+          className={`rounded-2xl border bg-white p-5 shadow-xs space-y-4 t-drawer-in ${
             isCritical ? "border-rose-300" : "border-slate-200"
           }`}
         >
@@ -409,14 +409,14 @@ export function ShopFloorInspectionForm({
             <button
               type="button"
               onClick={resetForm}
-              className="min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand,#D97706)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-hover,#B45309)]"
+              className="min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand,#D97706)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] cursor-pointer t-press t-focus"
             >
               <RotateCcw className="h-4 w-4" />
               Log another inspection
             </button>
             <Link
               href={`/disposition?ticket=${receipt.defect.ticketNumber}`}
-              className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer t-press t-focus"
             >
               Open in MRB Queue
               <ArrowRight className="h-3.5 w-3.5" />
@@ -452,7 +452,7 @@ export function ShopFloorInspectionForm({
               type="button"
               onClick={() => setEditingOperator(false)}
               aria-label="Save operator name"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--brand,#D97706)] text-white"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--brand,#D97706)] text-white cursor-pointer t-press t-focus"
             >
               <Check className="h-3.5 w-3.5" />
             </button>
@@ -461,7 +461,7 @@ export function ShopFloorInspectionForm({
           <button
             type="button"
             onClick={() => setEditingOperator(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-300 shrink-0 shadow-2xs"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-300 shrink-0 shadow-2xs cursor-pointer t-press t-focus"
           >
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--brand-soft,#FEF3C7)] text-[10px] font-bold text-[var(--brand-text,#92400E)]">
               {operatorName.slice(0, 1).toUpperCase()}
@@ -473,7 +473,7 @@ export function ShopFloorInspectionForm({
       </header>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 t-drawer-in">
           {error}
         </div>
       )}
@@ -592,8 +592,9 @@ export function ShopFloorInspectionForm({
                 <button
                   key={bucket}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setDefectBucket(bucket)}
-                  className={`min-h-[48px] rounded-xl border font-mono-num text-sm font-bold transition-colors ${
+                  className={`min-h-[48px] rounded-xl border font-mono-num text-sm font-bold cursor-pointer t-press t-focus ${
                     active
                       ? "border-[var(--brand,#D97706)] bg-[var(--brand,#D97706)] text-white shadow-xs"
                       : "border-slate-200 bg-[#F8F9FB] text-slate-700 hover:bg-slate-100"
@@ -606,7 +607,7 @@ export function ShopFloorInspectionForm({
           </div>
 
           {defectBucket === "3+" && (
-            <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F8F9FB] px-3.5 py-2">
+            <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F8F9FB] px-3.5 py-2 t-drawer-in">
               <label
                 htmlFor="exact-defect-qty"
                 className="text-xs font-medium text-slate-600"
@@ -630,14 +631,14 @@ export function ShopFloorInspectionForm({
 
         {/* Defect Details (shown when defects > 0) */}
         {defectBucket !== "0" && (
-          <>
+          <div className="space-y-4 t-drawer-in">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label
                   htmlFor="defect-type"
                   className="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
-                  Defect mode
+                  Defect type
                 </label>
                 <select
                   id="defect-type"
@@ -658,7 +659,7 @@ export function ShopFloorInspectionForm({
                   htmlFor="gauge-reading"
                   className="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
-                  Gauge reading (opt.)
+                  Measurement (optional)
                 </label>
                 <input
                   id="gauge-reading"
@@ -675,8 +676,9 @@ export function ShopFloorInspectionForm({
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
+                aria-pressed={safetyImpact}
                 onClick={() => setSafetyImpact((v) => !v)}
-                className={`min-h-[48px] flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                className={`min-h-[48px] flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-semibold cursor-pointer t-press t-focus ${
                   safetyImpact
                     ? "border-rose-300 bg-rose-50 text-rose-900"
                     : "border-slate-200 bg-[#F8F9FB] text-slate-700"
@@ -696,8 +698,9 @@ export function ShopFloorInspectionForm({
 
               <button
                 type="button"
+                aria-pressed={lineStopRequired}
                 onClick={() => setLineStopRequired((v) => !v)}
-                className={`min-h-[48px] flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                className={`min-h-[48px] flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-semibold cursor-pointer t-press t-focus ${
                   lineStopRequired
                     ? "border-amber-300 bg-amber-50 text-amber-950"
                     : "border-slate-200 bg-[#F8F9FB] text-slate-700"
@@ -729,7 +732,7 @@ export function ShopFloorInspectionForm({
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Defect location, tool wear, or containment action…"
+                placeholder="Where on the part, tool wear, or quick note…"
                 className="w-full rounded-xl border border-slate-200 bg-[#F8F9FB] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand,#D97706)] focus:bg-white focus:outline-none"
               />
             </div>
@@ -760,7 +763,7 @@ export function ShopFloorInspectionForm({
                       if (fileInputRef.current) fileInputRef.current.value = "";
                     }}
                     aria-label="Remove photo"
-                    className="absolute right-3 top-3 rounded-full bg-slate-900/80 p-1.5 text-white hover:bg-rose-600"
+                    className="absolute right-3 top-3 rounded-full bg-slate-900/80 p-1.5 text-white hover:bg-rose-600 cursor-pointer t-press t-focus"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -770,7 +773,7 @@ export function ShopFloorInspectionForm({
                   type="button"
                   disabled={uploadingPhoto}
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex min-h-[76px] w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-[#F8F9FB] px-4 py-4 text-sm font-semibold text-slate-600 hover:border-[var(--brand,#D97706)] hover:text-slate-900 transition-colors"
+                  className="flex min-h-[76px] w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-[#F8F9FB] px-4 py-4 text-sm font-semibold text-slate-600 hover:border-[var(--brand,#D97706)] hover:text-slate-900 cursor-pointer t-press t-focus"
                 >
                   <Plus className="h-4 w-4" />
                   <Camera className="h-4 w-4" />
@@ -779,12 +782,12 @@ export function ShopFloorInspectionForm({
               )}
             </div>
 
-            {/* Live Projected Severity Bar */}
+            {/* Live Estimated Severity Bar */}
             {liveSeverity && (
               <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8F9FB] px-3.5 py-2.5">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-800">
-                    Projected severity
+                    Estimated severity
                   </p>
                   {liveSeverity.requiresSmsEscalation && (
                     <p className="text-[11px] font-medium text-rose-700 truncate">
@@ -793,20 +796,22 @@ export function ShopFloorInspectionForm({
                   )}
                 </div>
                 <SeverityBadge
+                  key={liveSeverity.score}
                   severity={liveSeverity.severity}
                   score={liveSeverity.score}
                   surface="light"
+                  animatePop
                 />
               </div>
             )}
-          </>
+          </div>
         )}
 
         {/* Full-Width Primary Brand-Accent CTA */}
         <button
           type="submit"
           disabled={submitting || uploadingPhoto}
-          className="min-h-[52px] w-full rounded-xl bg-[var(--brand,#D97706)] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 transition-colors shadow-xs"
+          className="min-h-[52px] w-full rounded-xl bg-[var(--brand,#D97706)] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 shadow-xs cursor-pointer t-press t-focus"
         >
           {submitting
             ? "Submitting inspection…"

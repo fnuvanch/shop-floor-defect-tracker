@@ -45,7 +45,7 @@ export function QrStationsClient({
     <div className="space-y-6 text-slate-900">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between no-print">
         <div>
-          <h1 className="font-display-serif text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display-serif text-2xl sm:text-[28px] font-normal tracking-tight text-slate-900">
             Floor &amp; QR Stations
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -55,7 +55,7 @@ export function QrStationsClient({
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-lg bg-[var(--brand,#D97706)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] transition-colors shadow-xs self-start sm:self-auto"
+          className="inline-flex items-center gap-2 rounded-lg bg-[var(--brand,#D97706)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] shadow-xs self-start sm:self-auto cursor-pointer t-press t-focus"
         >
           <Printer className="h-4 w-4" />
           Print Station Posters
@@ -101,8 +101,8 @@ export function QrStationsClient({
                   </span>
                 </p>
 
-                <div className="my-5 flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-[#F8F9FB] p-5 print:bg-white">
-                  <div className="rounded-lg bg-white p-3 border border-slate-100 shadow-2xs print:shadow-none">
+                <div className="my-5 flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-[#F8F9FB] p-4 print:bg-white">
+                  <div className="rounded-lg bg-white p-3">
                     <QRCodeSVG
                       value={fullUrl}
                       size={156}
@@ -133,7 +133,7 @@ export function QrStationsClient({
               <div className="mt-4 flex items-center gap-2 no-print">
                 <Link
                   href={`/inspect/${wc.slug}`}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--brand,#D97706)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--brand,#D97706)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] cursor-pointer t-press t-focus"
                 >
                   Open Mobile Form
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -141,7 +141,11 @@ export function QrStationsClient({
                 <button
                   type="button"
                   onClick={() => copyUrl(wc.slug)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                  className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer t-press t-focus ${
+                    copiedSlug === wc.slug
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
                 >
                   {copiedSlug === wc.slug ? (
                     <>

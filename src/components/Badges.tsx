@@ -6,19 +6,22 @@ export function SeverityBadge({
   severity,
   score,
   size = "sm",
+  animatePop = false,
 }: {
   severity: string;
   score?: number;
   size?: "sm" | "md";
   surface?: "dark" | "light";
+  animatePop?: boolean;
 }) {
   const sizing =
     size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]";
+  const popClass = animatePop ? "t-score-pop" : "";
 
   if (severity === "CRITICAL") {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 font-semibold text-rose-800 ${sizing}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 font-semibold text-rose-800 transition-colors duration-150 ${sizing} ${popClass}`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-rose-600 shrink-0" />
         Critical
@@ -32,7 +35,7 @@ export function SeverityBadge({
   if (severity === "MAJOR") {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 font-semibold text-amber-800 ${sizing}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 font-semibold text-amber-800 transition-colors duration-150 ${sizing} ${popClass}`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
         Major
@@ -45,7 +48,7 @@ export function SeverityBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 font-semibold text-slate-700 ${sizing}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 font-semibold text-slate-700 transition-colors duration-150 ${sizing} ${popClass}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0" />
       Minor
@@ -58,12 +61,15 @@ export function SeverityBadge({
 
 export function DispositionBadge({
   status,
+  animatePop = false,
 }: {
   status: string;
   surface?: "dark" | "light";
+  animatePop?: boolean;
 }) {
-  const base =
-    "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold";
+  const base = `inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors duration-150 ${
+    animatePop ? "t-score-pop" : ""
+  }`;
 
   if (status === "SCRAP") {
     return (

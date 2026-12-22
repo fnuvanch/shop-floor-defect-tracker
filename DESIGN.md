@@ -76,6 +76,29 @@ ai_native_patterns:
   - staged-write-back-hitl
   - plain-english-view-and-rule-editing
   - inline-provenance
+motion_contract:
+  runtime_dependencies: 0
+  ease_out_expo: "cubic-bezier(0.16, 1, 0.3, 1)"
+  ease_spring: "cubic-bezier(0.34, 1.56, 0.64, 1)"
+  dur_fast: "140ms"
+  dur_base: "220ms"
+  primitives:
+    - ".t-press"
+    - ".t-focus"
+    - ".t-panel-swap"
+    - ".t-drawer-in"
+    - ".t-backdrop-in"
+    - ".t-score-pop"
+    - ".t-flow-path"
+  reduced_motion_guarded: true
+  forbid_transition_all: true
+charts:
+  style: evilcharts-inspired-recharts
+  svg_defs:
+    - "#coq-prior-hatch"
+    - vertical-brand-and-rose-gradients
+  grid: "dashed horizontal #E5E7EB (vertical=false)"
+  tooltip: "custom tabular-num CoqChartTooltip"
 ---
 
 # DESIGN.md — QA-102 FDE Suite UX/UI Design Specification
@@ -176,3 +199,10 @@ Critical escalations in Zone C render as a realistic mobile messaging thread rat
 2. **Staged Write-Back — Human-in-the-Loop (`/disposition`, `/config`):** ERP-impacting actions (MRB Scrap/Rework write-offs and Ontology/Rule mutations) explicitly stage changes (`STAGED FOR SAP QM WRITE-BACK`) with live cost/score previews and paired footer buttons (`Reset` outline + solid `var(--brand)` **`Approve disposition`** / **`Confirm updates`**).
 3. **Plain-English View & Rule Editing (`/`, `/config`):** Natural-language prompt bars (`Edit this view in plain English` on `/` and `Edit rules in plain English` on `/config`) parse operational phrases such as *"Show Critical defects on Shift 2"*, *"Filter WC-04 last 7 days"*, *"Lower critical threshold to 65"*, or *"Set WC-04 rate to $105"* directly into active filter chips or staged rule updates.
 4. **Inline Provenance (All Zones):** Every metric group, floor cell, evidence card, and webhook view carries an explicit uppercase provenance tag (`FROM ERP COST LEDGER · 30D`, `FROM PLC / QR TELEMETRY`, `FROM SHOP FLOOR QR · WC-04`, `FROM SAP QM ODATA`, `TWILIO SMS`) linking UI state transparently back to its underlying system of record.
+
+---
+
+## 6. Motion Contract & EvilCharts-Style Recharts Conventions
+
+- **Zero-Dependency CSS Motion (`src/app/globals.css`):** Physics tokens (`--ease-out-expo`, `--ease-spring`, `--dur-fast: 140ms`, `--dur-base: 220ms`) power `.t-press`, `.t-focus`, `.t-panel-swap`, `.t-drawer-in`, `.t-backdrop-in`, `.t-score-pop`, and `.t-flow-path` (inline SVG `BAY 01 → BAY 02 → BAY 03` draw-in), all guarded by `@media (prefers-reduced-motion: reduce)` with zero `transition-all`.
+- **Recharts Visual Polish (`CoqDashboardClient.tsx`):** Diagonal SVG hatch pattern (`#coq-prior-hatch`) on prior-day bars, vertical brand/rose gradients on `Today` and Critical/Scrap series, dashed horizontal `#E5E7EB` gridlines, `activeBar` hover highlights, and a custom `.font-mono-num` `<CoqChartTooltip />`. See [`ANTIGRAVITY_DESIGN.md`](./ANTIGRAVITY_DESIGN.md) for copy-paste recipes.

@@ -166,7 +166,7 @@ export function AlertsClient() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display-serif text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display-serif text-2xl sm:text-[28px] font-normal tracking-tight text-slate-900">
             Escalations &amp; Enterprise Sync
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -188,7 +188,7 @@ export function AlertsClient() {
         <button
           type="button"
           onClick={loadAlerts}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 self-start sm:self-auto cursor-pointer t-press t-focus"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh feed
@@ -202,7 +202,7 @@ export function AlertsClient() {
           {/* 4-Card KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 SMS Dispatched
               </p>
               <p className="mt-1.5 font-mono-num text-2xl font-bold text-slate-900">
@@ -211,7 +211,7 @@ export function AlertsClient() {
               <p className="mt-1 text-xs text-slate-500">Critical paging</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 Awaiting Ack
               </p>
               <p
@@ -224,7 +224,7 @@ export function AlertsClient() {
               <p className="mt-1 text-xs text-slate-500">Unconfirmed leads</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 ERP / Ops Webhooks
               </p>
               <p className="mt-1.5 font-mono-num text-2xl font-bold text-slate-900">
@@ -233,7 +233,7 @@ export function AlertsClient() {
               <p className="mt-1 text-xs text-slate-500">SAP QM + Slack Ops</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <p className="micro-label">
                 Avg Latency
               </p>
               <p className="mt-1.5 font-mono-num text-2xl font-bold text-slate-900">
@@ -246,11 +246,13 @@ export function AlertsClient() {
           {/* Master Card with Tabs */}
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 pt-3">
-              <div className="flex items-center gap-5">
+              <div className="flex items-center gap-5" role="tablist">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === "sms"}
                   onClick={() => setActiveTab("sms")}
-                  className={`inline-flex items-center gap-1.5 pb-3 text-xs font-semibold border-b-2 transition-colors -mb-px ${
+                  className={`inline-flex items-center gap-1.5 pb-3 text-xs font-semibold border-b-2 -mb-px cursor-pointer t-press t-focus rounded-t ${
                     activeTab === "sms"
                       ? "border-[var(--brand,#D97706)] text-slate-900"
                       : "border-transparent text-slate-500 hover:text-slate-800"
@@ -264,8 +266,10 @@ export function AlertsClient() {
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === "webhooks"}
                   onClick={() => setActiveTab("webhooks")}
-                  className={`inline-flex items-center gap-1.5 pb-3 text-xs font-semibold border-b-2 transition-colors -mb-px ${
+                  className={`inline-flex items-center gap-1.5 pb-3 text-xs font-semibold border-b-2 -mb-px cursor-pointer t-press t-focus rounded-t ${
                     activeTab === "webhooks"
                       ? "border-[var(--brand,#D97706)] text-slate-900"
                       : "border-transparent text-slate-500 hover:text-slate-800"
@@ -278,14 +282,14 @@ export function AlertsClient() {
                   </span>
                 </button>
               </div>
-              <span className="pb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                SELECT ROW TO INSPECT THREAD
+              <span className="pb-3 text-[11px] font-medium text-slate-500">
+                Click a row to inspect
               </span>
             </div>
 
             {/* TAB 1 LIST: SMS */}
             {activeTab === "sms" && (
-              <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
+              <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto saas-scroll" role="listbox" aria-label="Twilio SMS Escalations">
                 {loading && alerts.length === 0 ? (
                   <div className="p-10 text-center text-xs text-slate-500">
                     Loading SMS escalation log…
@@ -301,8 +305,10 @@ export function AlertsClient() {
                       <button
                         key={alert.id}
                         type="button"
+                        role="option"
+                        aria-selected={isSelected}
                         onClick={() => setSelectedSmsId(alert.id)}
-                        className={`w-full text-left px-4 py-3.5 transition-colors border-l-[3px] ${
+                        className={`w-full text-left px-4 py-3.5 border-l-[3px] cursor-pointer t-press t-focus ${
                           isSelected
                             ? "border-l-[var(--brand,#D97706)] bg-[var(--brand-soft,#FEF3C7)]/40"
                             : "border-l-transparent hover:bg-slate-50"
@@ -357,7 +363,7 @@ export function AlertsClient() {
 
             {/* TAB 2 LIST: WEBHOOKS */}
             {activeTab === "webhooks" && (
-              <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
+              <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto saas-scroll" role="listbox" aria-label="Outbound ERP and Ops Webhooks">
                 {loading && webhooks.length === 0 ? (
                   <div className="p-10 text-center text-xs text-slate-500">
                     Loading outbound webhook logs…
@@ -374,8 +380,10 @@ export function AlertsClient() {
                       <button
                         key={wh.id}
                         type="button"
+                        role="option"
+                        aria-selected={isSelected}
                         onClick={() => setSelectedWebhookId(wh.id)}
-                        className={`w-full text-left px-4 py-3.5 transition-colors border-l-[3px] ${
+                        className={`w-full text-left px-4 py-3.5 border-l-[3px] cursor-pointer t-press t-focus ${
                           isSelected
                             ? "border-l-[var(--brand,#D97706)] bg-[var(--brand-soft,#FEF3C7)]/40"
                             : "border-l-transparent hover:bg-slate-50"
@@ -437,7 +445,10 @@ export function AlertsClient() {
                 Select an SMS escalation to inspect the messaging thread.
               </div>
             ) : (
-              <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div
+                key={selectedAlert.id}
+                className="rounded-xl border border-slate-200 bg-white overflow-hidden t-panel-swap"
+              >
                 {/* Native Thread Top Bar */}
                 <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -485,10 +496,10 @@ export function AlertsClient() {
                   {/* Inbound Reply / System Confirmation Bubble (Left-Aligned Light Gray) */}
                   <div className="flex flex-col items-start space-y-1">
                     {selectedAlert.acknowledgedAt ? (
-                      <>
+                      <div key={selectedAlert.acknowledgedAt} className="w-full space-y-1 t-drawer-in">
                         <div className="max-w-[88%] rounded-2xl rounded-bl-sm border border-slate-200 bg-slate-100 px-4 py-3 text-xs text-slate-900">
                           <p className="font-semibold text-slate-900">
-                            ACK — Containment initiated on {selectedAlert.defectLog.workCenter.code}.
+                            Confirmed — containment started on {selectedAlert.defectLog.workCenter.code}.
                           </p>
                           <p className="mt-0.5 text-[11px] text-slate-600">
                             Confirmed by {selectedAlert.acknowledgedBy} for{" "}
@@ -501,10 +512,10 @@ export function AlertsClient() {
                         <p className="font-mono-num text-[10px] text-slate-400 pl-1">
                           Received · {formatShortDate(selectedAlert.acknowledgedAt)}
                         </p>
-                      </>
+                      </div>
                     ) : (
                       <div className="max-w-[88%] rounded-2xl rounded-bl-sm border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
-                        Awaiting shift-lead acknowledgment from{" "}
+                        Waiting on shift-lead confirmation from{" "}
                         <strong>{selectedAlert.recipientName}</strong>.
                       </div>
                     )}
@@ -525,7 +536,7 @@ export function AlertsClient() {
                       onClick={() =>
                         handleAcknowledge(selectedAlert.id, selectedAlert.recipientName)
                       }
-                      className="flex-1 rounded-lg bg-[var(--brand,#D97706)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 transition-colors"
+                      className="flex-1 rounded-lg bg-[var(--brand,#D97706)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 cursor-pointer t-press t-focus"
                     >
                       {ackingId === selectedAlert.id
                         ? "Confirming…"
@@ -535,7 +546,7 @@ export function AlertsClient() {
 
                   <Link
                     href={`/disposition?ticket=${selectedAlert.defectLog.ticketNumber}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer t-press t-focus"
                   >
                     Open in MRB
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -548,7 +559,10 @@ export function AlertsClient() {
               Select a webhook event to inspect its outbound payload.
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div
+              key={selectedWebhook.id}
+              className="rounded-xl border border-slate-200 bg-white overflow-hidden t-panel-swap"
+            >
               <div className="border-b border-slate-200 px-4 py-3.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -576,7 +590,11 @@ export function AlertsClient() {
                     onClick={() =>
                       handleCopyPayload(selectedWebhook.id, selectedWebhook.payloadJson)
                     }
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer t-press t-focus ${
+                      copiedWebhookId === selectedWebhook.id
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
                   >
                     {copiedWebhookId === selectedWebhook.id ? (
                       <>
@@ -592,7 +610,7 @@ export function AlertsClient() {
                   </button>
                 </div>
 
-                <pre className="max-h-[420px] overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono-num text-[11px] leading-relaxed text-slate-800">
+                <pre className="max-h-[420px] overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono-num text-[11px] leading-relaxed text-slate-800 saas-scroll">
                   {formatJsonPretty(selectedWebhook.payloadJson)}
                 </pre>
 
@@ -603,7 +621,7 @@ export function AlertsClient() {
                     </span>
                     <Link
                       href={`/disposition?ticket=${selectedWebhook.defectLog.ticketNumber}`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--brand,#D97706)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--brand,#D97706)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] cursor-pointer t-press t-focus"
                     >
                       Open in MRB
                       <ArrowUpRight className="h-3.5 w-3.5" />

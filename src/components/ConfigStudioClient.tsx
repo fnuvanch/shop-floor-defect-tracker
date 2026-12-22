@@ -529,11 +529,11 @@ export function ConfigStudioClient() {
       {/* Page Header Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display-serif text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display-serif text-2xl sm:text-[28px] font-normal tracking-tight text-slate-900">
             Ontology &amp; Scoring Rules
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Stage deterministic severity thresholds, P&amp;L cost baselines, and work-center/part master parameters with live sandbox verification.
+            Adjust severity thresholds, P&amp;L baselines, and station rates. Test changes in the sandbox before saving.
           </p>
         </div>
 
@@ -541,7 +541,7 @@ export function ConfigStudioClient() {
           <button
             type="button"
             onClick={() => setShowPlainEnglish((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer t-press t-focus ${
               showPlainEnglish
                 ? "border-[var(--brand-border,#FDE68A)] bg-[var(--brand-soft,#FEF3C7)] text-[var(--brand-text,#92400E)]"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -555,7 +555,7 @@ export function ConfigStudioClient() {
             type="button"
             onClick={loadConfig}
             aria-label="Reload configuration"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer t-press t-focus"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -564,7 +564,7 @@ export function ConfigStudioClient() {
             type="button"
             disabled={savingAll || loading}
             onClick={handleConfirmPlantUpdates}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand,#D97706)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand,#D97706)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 shadow-xs cursor-pointer t-press t-focus"
           >
             <Save className="h-3.5 w-3.5" />
             {savingAll ? "Saving…" : "Confirm updates"}
@@ -576,7 +576,7 @@ export function ConfigStudioClient() {
       {showPlainEnglish && (
         <form
           onSubmit={handleApplyPlainEnglish}
-          className="rounded-xl border border-[var(--brand-border,#FDE68A)] bg-white p-4 space-y-2.5 shadow-2xs"
+          className="rounded-xl border border-[var(--brand-border,#FDE68A)] bg-white p-4 space-y-2.5 shadow-2xs t-drawer-in"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900">
@@ -597,7 +597,7 @@ export function ConfigStudioClient() {
             />
             <button
               type="submit"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer t-press t-focus"
             >
               Stage change
             </button>
@@ -612,7 +612,7 @@ export function ConfigStudioClient() {
 
       {/* Notifications */}
       {toast && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900 t-drawer-in">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
             {toast}
@@ -620,7 +620,7 @@ export function ConfigStudioClient() {
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="text-xs font-semibold text-emerald-700 hover:underline shrink-0"
+            className="text-xs font-semibold text-emerald-700 hover:underline shrink-0 cursor-pointer t-focus rounded"
           >
             Dismiss
           </button>
@@ -628,7 +628,7 @@ export function ConfigStudioClient() {
       )}
 
       {error && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 t-drawer-in">
           <span className="flex items-center gap-2">
             <AlertOctagon className="h-4 w-4 text-rose-600 shrink-0" />
             {error}
@@ -636,7 +636,7 @@ export function ConfigStudioClient() {
           <button
             type="button"
             onClick={() => setError(null)}
-            className="text-xs font-semibold text-rose-700 hover:underline shrink-0"
+            className="text-xs font-semibold text-rose-700 hover:underline shrink-0 cursor-pointer t-focus rounded"
           >
             Dismiss
           </button>
@@ -667,7 +667,7 @@ export function ConfigStudioClient() {
                 <button
                   type="button"
                   onClick={handleResetRuleDefaults}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer t-press t-focus"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Defaults
@@ -1034,7 +1034,7 @@ export function ConfigStudioClient() {
                             type="button"
                             disabled={isSaving}
                             onClick={() => handleSaveWorkCenter(wc)}
-                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer t-press t-focus ${
                               isSaved
                                 ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                                 : "border-slate-200 bg-white text-slate-700 hover:border-[var(--brand,#D97706)] hover:text-[var(--brand-text,#92400E)]"
@@ -1138,6 +1138,7 @@ export function ConfigStudioClient() {
                         <td className="px-4 py-2.5">
                           <button
                             type="button"
+                            aria-pressed={part.criticalToSafety}
                             onClick={() =>
                               updatePartField(
                                 part.id,
@@ -1145,7 +1146,7 @@ export function ConfigStudioClient() {
                                 !part.criticalToSafety
                               )
                             }
-                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase transition-colors ${
+                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase cursor-pointer t-press t-focus ${
                               part.criticalToSafety
                                 ? "border-rose-200 bg-rose-50 text-rose-800"
                                 : "border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-800"
@@ -1159,7 +1160,7 @@ export function ConfigStudioClient() {
                             type="button"
                             disabled={isSaving}
                             onClick={() => handleSavePart(part)}
-                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer t-press t-focus ${
                               isSaved
                                 ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                                 : "border-slate-200 bg-white text-slate-700 hover:border-[var(--brand,#D97706)] hover:text-[var(--brand-text,#92400E)]"
@@ -1190,13 +1191,13 @@ export function ConfigStudioClient() {
         <div className="w-full xl:w-[360px] shrink-0 xl:sticky xl:top-6 space-y-4">
           {/* Configuration Drift / Staged Warning */}
           {hasStagedPlantChanges && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2 text-amber-950">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2 text-amber-950 t-drawer-in">
               <div className="flex items-center gap-1.5 text-xs font-semibold">
                 <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
-                Unpublished configuration drift
+                Unsaved rule changes
               </div>
               <p className="text-xs leading-relaxed opacity-90">
-                Local scoring rules or P&amp;L baselines differ from the active plant database. Verify behavior in the sandbox below before approving write-back.
+                Your staged rules differ from the live plant setup. Test a sample defect below, then click Confirm updates.
               </p>
             </div>
           )}
@@ -1213,9 +1214,11 @@ export function ConfigStudioClient() {
                 </h2>
               </div>
               <SeverityBadge
+                key={`${sandboxResult.severity}-${sandboxResult.score}`}
                 severity={sandboxResult.severity}
                 score={sandboxResult.score}
                 surface="light"
+                animatePop
               />
             </div>
 
@@ -1223,11 +1226,14 @@ export function ConfigStudioClient() {
               {/* Score Meter */}
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <span className="micro-label">
                     Simulated Score
                   </span>
                   <div className="font-mono-num">
-                    <span className="text-2xl font-bold text-slate-900">
+                    <span
+                      key={sandboxResult.score}
+                      className="inline-block text-2xl font-bold text-slate-900 t-score-pop"
+                    >
                       {sandboxResult.score}
                     </span>
                     <span className="text-xs text-slate-400"> / 100</span>
@@ -1237,7 +1243,7 @@ export function ConfigStudioClient() {
                 <div className="space-y-1">
                   <div className="relative h-2.5 w-full rounded-full bg-slate-200">
                     <div
-                      className={`h-full rounded-full transition-all duration-150 ${meterFillClass}`}
+                      className={`h-full rounded-full transition-[width,background-color] duration-200 ease-out ${meterFillClass}`}
                       style={{ width: `${Math.min(100, sandboxResult.score)}%` }}
                     />
                     <div
@@ -1329,8 +1335,9 @@ export function ConfigStudioClient() {
                 <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
+                    aria-pressed={sandboxCts}
                     onClick={() => setSandboxCts((v) => !v)}
-                    className={`rounded-lg border px-2 py-2 text-center text-[11px] font-semibold transition-colors ${
+                    className={`rounded-lg border px-2 py-2 text-center text-[11px] font-semibold cursor-pointer t-press t-focus ${
                       sandboxCts
                         ? "border-amber-300 bg-amber-50 text-amber-900"
                         : "border-slate-200 bg-white text-slate-500"
@@ -1343,8 +1350,9 @@ export function ConfigStudioClient() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={sandboxSafety}
                     onClick={() => setSandboxSafety((v) => !v)}
-                    className={`rounded-lg border px-2 py-2 text-center text-[11px] font-semibold transition-colors ${
+                    className={`rounded-lg border px-2 py-2 text-center text-[11px] font-semibold cursor-pointer t-press t-focus ${
                       sandboxSafety
                         ? "border-rose-300 bg-rose-50 text-rose-900"
                         : "border-slate-200 bg-white text-slate-500"
@@ -1357,8 +1365,9 @@ export function ConfigStudioClient() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={sandboxLineStop}
                     onClick={() => setSandboxLineStop((v) => !v)}
-                    className={`rounded-lg border px-2 py-2 text-center text-[11px] font-semibold transition-colors ${
+                    className={`rounded-lg border px-2 py-2 text-center text-[11px] font-semibold cursor-pointer t-press t-focus ${
                       sandboxLineStop
                         ? "border-rose-300 bg-rose-50 text-rose-900"
                         : "border-slate-200 bg-white text-slate-500"
@@ -1395,7 +1404,7 @@ export function ConfigStudioClient() {
                 <button
                   type="button"
                   onClick={handleResetRuleDefaults}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer t-press t-focus"
                 >
                   Reset defaults
                 </button>
@@ -1403,7 +1412,7 @@ export function ConfigStudioClient() {
                   type="button"
                   disabled={savingAll || loading}
                   onClick={handleConfirmPlantUpdates}
-                  className="flex-1 rounded-lg bg-[var(--brand,#D97706)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-[var(--brand,#D97706)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-hover,#B45309)] disabled:opacity-50 cursor-pointer t-press t-focus"
                 >
                   {savingAll ? "Saving…" : "Confirm updates"}
                 </button>
@@ -1413,7 +1422,7 @@ export function ConfigStudioClient() {
 
           <Link
             href="/inspect/workcenter-4"
-            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer t-press t-focus"
           >
             <span>Test live scoring on Shop Floor QR</span>
             <ArrowUpRight className="h-4 w-4 text-slate-400" />
