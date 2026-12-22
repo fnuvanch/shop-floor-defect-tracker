@@ -1,4 +1,4 @@
-# QA-102: Quality Command Center
+# Shop-Floor Defect Tracker
 
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -13,9 +13,9 @@
 
 ## Executive Case Study: Field Problem -> FDE Discovery -> Quantified P&L Impact
 
-Mid-market discrete manufacturers routinely lose **2%–5% of gross margin** to Cost of Poor Quality (CoPQ) without seeing it until month-end ERP close. QA-102 was engineered around a typical 6-cell precision manufacturing facility (**Plant 04**, `$1.85M/mo` baseline revenue, `64%` standard COGS).
+Mid-market discrete manufacturers routinely lose **2%–5% of gross margin** to Cost of Poor Quality (CoPQ) without seeing it until month-end ERP close. The Defect Tracker was engineered around a typical 6-cell precision manufacturing facility (**Plant 04**, `$1.85M/mo` baseline revenue, `64%` standard COGS).
 
-| Dimension | Legacy Plant Failure Mode | FDE Field Discovery | QA-102 Operational Intervention | Quantified Plant Impact |
+| Dimension | Legacy Plant Failure Mode | FDE Field Discovery | Defect Tracker Operational Intervention | Quantified Plant Impact |
 | :--- | :--- | :--- | :--- | :--- |
 | **Defect-to-Containment Latency** | Paper NCR red tags & shared kiosk logins cause **4–8 hr** delays before QA learns a CNC cell is cutting out-of-tolerance parts. | Operators abandon login portals under shift pressure; lighting glare makes dark screens unreadable at the spindle. | **Zero-login QR-bound daylight mobile intake** (`/inspect/workcenter-4`) + deterministic severity scoring + instant **Twilio SMS** & **SAP QM** webhook dispatch. | Compresses containment latency from **hours to < 30 seconds**, halting bad-lot runs before whole batches scrap out. |
 | **Blind Scrap & Rework Leakage** | Material write-offs and off-standard rework hours get buried in general overhead variances; MRB queues stall in email threads. | Shift leads lack live burdened labor rates and unit BOM costs when deciding **Scrap vs. Rework vs. Use-As-Is**. | **MRB Disposition Workbench** (`/disposition`) with live Material + Labor calculator, photo evidence viewer, and **immutable NCR audit timeline**. | Eliminates uncosted rework leakage and creates an ISO 9001 / IATF 16949-ready cost and approval trail on every ticket. |
@@ -60,7 +60,7 @@ Master-detail escalation hub pairing a realistic **Native SMS Messaging Thread**
 
 ## 30-Second Recruiter Walkthrough
 
-QA-102 ships with **Live Customer White-Label Switching**, **Plain-English View & Rule Editing**, and a slim **FDE Sandbox Bar** so reviewers can experience the entire FDE Suite workflow in 30 seconds:
+The Defect Tracker ships with **Live Customer White-Label Switching**, **Plain-English View & Rule Editing**, and a slim **FDE Sandbox Bar** so reviewers can experience the entire FDE Suite workflow in 30 seconds:
 
 1. **Test Dynamic Customer White-Label Theming:** In the fixed left sidebar (Zone A), switch between **Current Tools** (Amber `#D97706` · `SAP QM + Epicor`), **Granite Flow Controls** (Crimson `#BE123C` · `Windchill + JobBOSS`), and **Apex Precision** (Cobalt `#1D4ED8` · `Acumatica + MaintainX`) to watch the entire UI, System of Record card, active indicators, and SMS bubbles re-skin live.
 2. **Edit the Dashboard in Plain English:** Click **`Edit this view in plain English`** in the header and type *"Show Critical defects on Shift 2"* or *"Filter WC-04 last 7 days"* to watch natural-language filter parsing update the KPI strip, charts, and P&L drawer live.
@@ -153,7 +153,7 @@ Open **[http://localhost:3000](http://localhost:3000)** (or jump directly to the
 
 ## Free Cloud Deployment Guide (Vercel + Turso LibSQL)
 
-QA-102 is pre-wired with `@prisma/adapter-libsql` (`src/lib/prisma.ts`), `vercel.json`, and a serverless-safe base64 upload fallback (`POST /api/uploads`) so you can deploy a live, persistent instance on **Vercel Hobby + Turso Free Tier** in under 5 minutes.
+The Defect Tracker is pre-wired with `@prisma/adapter-libsql` (`src/lib/prisma.ts`), `vercel.json`, and a serverless-safe base64 upload fallback (`POST /api/uploads`) so you can deploy a live, persistent instance on **Vercel Hobby + Turso Free Tier** in under 5 minutes.
 
 ### 1. Create a Turso LibSQL database
 ```bash
